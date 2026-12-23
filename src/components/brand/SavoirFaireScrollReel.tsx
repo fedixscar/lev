@@ -428,16 +428,18 @@ export function SavoirFaireScrollReel() {
             key={ch.num}
             className="reel-slide relative w-full lg:w-[100vw] min-h-[82vh] lg:min-h-0 lg:h-[100svh] shrink-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden border-b lg:border-b-0 lg:border-r border-[rgba(244,240,232,0.08)]"
           >
-            {/* Ambient blurred echo tying both halves seamlessly together */}
+            {/* Ambient blurred echo tying both halves seamlessly together (desktop only to spare mobile VRAM) */}
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
-              <Image
-                src={ch.image}
-                alt=""
-                fill
-                aria-hidden="true"
-                sizes="100vw"
-                className="object-cover scale-125 blur-[90px] opacity-[0.16]"
-              />
+              <div className="hidden lg:block absolute inset-0">
+                <Image
+                  src={ch.image}
+                  alt=""
+                  fill
+                  aria-hidden="true"
+                  sizes="100vw"
+                  className="object-cover scale-125 blur-[90px] opacity-[0.16]"
+                />
+              </div>
               <div
                 className="absolute inset-0"
                 style={{

@@ -165,7 +165,8 @@ export function OlfactoryPyramidStage() {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px)", () => {
       const bg = sectionRef.current?.querySelector(".pyramid-parallax");
       if (bg && sectionRef.current) {
         gsap.fromTo(
@@ -184,8 +185,8 @@ export function OlfactoryPyramidStage() {
           }
         );
       }
-    }, sectionRef);
-    return () => ctx.revert();
+    });
+    return () => mm.revert();
   }, []);
 
   return (

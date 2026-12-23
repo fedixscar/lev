@@ -49,7 +49,7 @@ export function StickyPurchaseBar({
   return (
     <aside
       aria-label={t("sticky.quick_bar_aria", "Barre d'achat rapide")}
-      className="fixed bottom-0 left-0 right-0 z-40 bg-[#0B0A09]/95 backdrop-blur-xl border-t border-[rgba(244,240,232,0.16)] text-[#F4F0E8] py-2.5 sm:py-3 px-4 sm:px-8 animate-in slide-in-from-bottom duration-300"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-[#0B0A09]/97 sm:bg-[#0B0A09]/95 sm:backdrop-blur-xl border-t border-[rgba(244,240,232,0.16)] text-[#F4F0E8] py-2.5 sm:py-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] px-4 sm:px-8 animate-in slide-in-from-bottom duration-300"
     >
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 sm:gap-4">
         {/* Left: Compact Truncated Title & Mobile Inline Price */}

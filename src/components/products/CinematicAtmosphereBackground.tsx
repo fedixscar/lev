@@ -56,6 +56,8 @@ export function CinematicAtmosphereBackground({
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Skip heavy full-screen fixed canvas loop on mobile/touch (e.g. iPhone 8 Plus Safari)
+    if (window.innerWidth < 1024 || window.matchMedia("(pointer: coarse)").matches) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -194,6 +196,7 @@ export function CinematicAtmosphereBackground({
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.innerWidth < 1024 || window.matchMedia("(pointer: coarse)").matches) return;
     let raf = 0;
     const onScroll = () => {
       if (raf) return;
@@ -253,8 +256,8 @@ export function CinematicAtmosphereBackground({
         />
       )}
 
-      {/* Atmospheric Particle / Shader Layer */}
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
+      {/* Atmospheric Particle / Shader Layer (desktop only for silky iOS scroll) */}
+      <canvas ref={canvasRef} className="hidden lg:block absolute inset-0 w-full h-full" />
 
       {/* Readability Veil */}
       <div

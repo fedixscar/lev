@@ -525,7 +525,7 @@ export function ProductDetailClient({
 
   return (
     <div
-      className="min-h-screen flex flex-col text-[#F4F0E8] relative overflow-x-hidden"
+      className="min-h-screen flex flex-col text-[#F4F0E8] relative overflow-x-clip"
       style={{ backgroundColor: atmConfig.palette.background }}
     >
       {/* Atmospheric Backdrop (Custom video OR bespoke shader over campaign photo) */}

@@ -51,18 +51,20 @@ export function HeroFragranceStage() {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const mm = gsap.matchMedia();
     const ctx = gsap.context(() => {
       gsap.from(".hero-stagger", {
-        y: 32,
+        y: 26,
         opacity: 0,
-        duration: 1.05,
-        stagger: 0.1,
+        duration: 0.9,
+        stagger: 0.08,
         ease: "power3.out",
         clearProps: "transform",
       });
 
-      // Scroll-scrubbed cinematic depth exit as visitor leaves the Hero
-      if (heroRef.current) {
+      // Scroll-scrubbed cinematic depth exit on desktop only (keeps mobile/iOS momentum scroll silky)
+      mm.add("(min-width: 1024px)", () => {
+        if (!heroRef.current) return;
         gsap.to(".hero-copy-col", {
           y: -64,
           opacity: 0.18,
@@ -96,9 +98,12 @@ export function HeroFragranceStage() {
             scrub: 0.8,
           },
         });
-      }
+      });
     }, heroRef);
-    return () => ctx.revert();
+    return () => {
+      mm.revert();
+      ctx.revert();
+    };
   }, []);
 
   const rawList = catalogue.length > 0 ? catalogue : PRODUCTS;
@@ -153,26 +158,26 @@ export function HeroFragranceStage() {
     <section
       id="hero"
       ref={heroRef}
-      className="relative min-h-[100svh] w-full bg-[var(--bg-canvas)] text-[var(--ink-primary)] flex flex-col justify-between pt-32 sm:pt-36 pb-8 overflow-hidden transition-colors duration-300"
+      className="relative min-h-[100svh] w-full bg-[var(--bg-canvas)] text-[var(--ink-primary)] flex flex-col justify-between pt-28 sm:pt-36 pb-8 overflow-x-clip transition-colors duration-300"
     >
-      {/* Subtle chiaroscuro studio glow behind the 3D bottle */}
+      {/* Subtle chiaroscuro studio glow behind the 3D bottle (desktop blur, zero-blur radial on mobile) */}
       <div
         aria-hidden="true"
-        className="hero-aura-glow pointer-events-none absolute top-[18%] right-[-8%] lg:right-[6%] w-[56vw] max-w-[760px] h-[56vw] max-h-[760px] rounded-full opacity-35 blur-[130px] transition-colors duration-1000 will-change-transform"
+        className="hero-aura-glow pointer-events-none absolute top-[18%] right-[-8%] lg:right-[6%] w-[70vw] lg:w-[56vw] max-w-[760px] h-[70vw] lg:h-[56vw] max-h-[760px] rounded-full opacity-30 lg:opacity-35 lg:blur-[130px] transition-colors duration-1000 lg:will-change-transform"
         style={{
           background:
             activeProduct?.atmosphere === "SAUVAGE"
-              ? "radial-gradient(circle, rgba(91,143,178,0.5) 0%, transparent 70%)"
+              ? "radial-gradient(circle, rgba(91,143,178,0.45) 0%, transparent 68%)"
               : activeProduct?.atmosphere === "FÉMININE & SEXY"
-              ? "radial-gradient(circle, rgba(138,34,58,0.45) 0%, transparent 70%)"
-              : "radial-gradient(circle, rgba(196,164,106,0.42) 0%, transparent 70%)",
+              ? "radial-gradient(circle, rgba(138,34,58,0.42) 0%, transparent 68%)"
+              : "radial-gradient(circle, rgba(196,164,106,0.38) 0%, transparent 68%)",
         }}
       />
 
       {/* Main Split Composition */}
-      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
+      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-6 items-center">
         {/* Left: Monumental Editorial Copy */}
-        <div className="hero-copy-col lg:col-span-6 space-y-8 py-4 lg:py-0 order-2 lg:order-1 will-change-transform">
+        <div className="hero-copy-col lg:col-span-6 space-y-5 sm:space-y-8 py-2 lg:py-0 order-2 lg:order-1 lg:will-change-transform">
           <p className="hero-stagger text-xs sm:text-[13px] tracking-[0.14em] text-[var(--accent-brass)]">
             {t("hero.badge", "Haute Parfumerie — Nabeul, Tunisie")}
           </p>
@@ -209,8 +214,8 @@ export function HeroFragranceStage() {
         </div>
 
         {/* Right: Interactive 3D Glass Perfume Bottle */}
-        <div className="hero-bottle-col lg:col-span-6 flex flex-col items-center order-1 lg:order-2 gap-3 will-change-transform">
-          <div className="relative w-full h-[400px] sm:h-[490px] lg:h-[63vh] lg:min-h-[460px] lg:max-h-[660px]">
+        <div className="hero-bottle-col lg:col-span-6 flex flex-col items-center order-1 lg:order-2 gap-3 lg:will-change-transform">
+          <div className="relative w-full h-[290px] sm:h-[440px] lg:h-[63vh] lg:min-h-[460px] lg:max-h-[660px]">
             <PerfumeBottle3D
               name={activeProduct?.name || "Onde d'Or"}
               subtitle={activeProduct?.subtitle || "Extrait de Parfum"}

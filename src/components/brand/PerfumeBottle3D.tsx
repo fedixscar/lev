@@ -200,13 +200,19 @@ export function PerfumeBottle3D({
         const width = container.clientWidth || 420;
         const height = container.clientHeight || 540;
 
+        const isMobileTouch =
+          window.innerWidth < 1024 ||
+          window.matchMedia("(pointer: coarse)").matches;
+
         renderer = new THREE.WebGLRenderer({
-          antialias: true,
+          antialias: !isMobileTouch,
           alpha: true,
-          powerPreference: "high-performance",
+          powerPreference: isMobileTouch ? "low-power" : "high-performance",
         });
         renderer.setSize(width, height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(
+          Math.min(window.devicePixelRatio || 1, isMobileTouch ? 1.25 : 2)
+        );
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.18;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -707,6 +713,8 @@ export function PerfumeBottle3D({
           velocity = 0;
         };
         const onPointerMove = (e: PointerEvent) => {
+          // Never force layout reflows during native touch scrolling on mobile
+          if (e.pointerType !== "mouse" && !isDragging) return;
           const rect = container.getBoundingClientRect();
           const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
           const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
@@ -742,7 +750,20 @@ export function PerfumeBottle3D({
         window.addEventListener("pointerup", onPointerUp);
         window.addEventListener("resize", onResize);
 
+        let isInViewport = true;
+        const io =
+          typeof IntersectionObserver !== "undefined"
+            ? new IntersectionObserver(
+                (entries) => {
+                  isInViewport = entries.some((entry) => entry.isIntersecting);
+                },
+                { rootMargin: "120px" }
+              )
+            : null;
+        if (io) io.observe(container);
+
         cleanupEvents = () => {
+          if (io) io.disconnect();
           el.removeEventListener("pointerdown", onPointerDown);
           window.removeEventListener("pointermove", onPointerMove);
           window.removeEventListener("pointerup", onPointerUp);
@@ -756,6 +777,11 @@ export function PerfumeBottle3D({
         const animate = () => {
           if (disposed) return;
           rafId = requestAnimationFrame(animate);
+          // Pause WebGL shading completely when scrolled off-screen or tab is hidden
+          if (!isInViewport || document.hidden) {
+            prevTime = clock.getElapsedTime();
+            return;
+          }
           const t = clock.getElapsedTime();
           const dt = Math.min(0.05, Math.max(0.001, t - prevTime));
           prevTime = t;
@@ -777,23 +803,26 @@ export function PerfumeBottle3D({
           bottleGroup.rotation.x = currentRotX;
 
           // Subtle harmonic liquid-wave ripple along top meniscus vertices
+          // Skip heavy CPU vertex normal recomputation on mobile/touch while keeping meniscus float smooth
           if (!prefersReducedMotion) {
-            const pos = liquidGeo.attributes.position;
-            const tiltOffset = Math.sin(currentRotY) * 0.018;
-            for (let i = 0; i < pos.count; i++) {
-              const by = baseY[i];
-              if (by > 0.34) {
-                const vx = pos.getX(i);
-                const vz = pos.getZ(i);
-                const wave =
-                  Math.sin(vx * 3.8 + t * 2.1) * 0.018 +
-                  Math.cos(vz * 3.6 + t * 1.7) * 0.014 +
-                  vx * tiltOffset;
-                pos.setY(i, by + wave);
+            if (!isMobileTouch) {
+              const pos = liquidGeo.attributes.position;
+              const tiltOffset = Math.sin(currentRotY) * 0.018;
+              for (let i = 0; i < pos.count; i++) {
+                const by = baseY[i];
+                if (by > 0.34) {
+                  const vx = pos.getX(i);
+                  const vz = pos.getZ(i);
+                  const wave =
+                    Math.sin(vx * 3.8 + t * 2.1) * 0.018 +
+                    Math.cos(vz * 3.6 + t * 1.7) * 0.014 +
+                    vx * tiltOffset;
+                  pos.setY(i, by + wave);
+                }
               }
+              pos.needsUpdate = true;
+              liquidGeo.computeVertexNormals();
             }
-            pos.needsUpdate = true;
-            liquidGeo.computeVertexNormals();
             meniscusRing.rotation.y = Math.sin(t * 1.1) * 0.025;
             meniscusRing.position.y = 0.50 + Math.sin(t * 2.0) * 0.008;
           }

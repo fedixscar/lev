@@ -28,11 +28,27 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+    const isMobileOrTouch =
+      window.innerWidth < 1024 ||
+      window.matchMedia("(pointer: coarse)").matches ||
+      "ontouchstart" in window;
 
-    if (isDashboard || prefersReducedMotion) {
-      window.addEventListener("scroll", updateProgress, { passive: true });
+    // On iOS/mobile/touch devices (e.g., iPhone 8 Plus), bypass Lenis so native 60fps momentum scrolling runs untouched
+    if (isDashboard || prefersReducedMotion || isMobileOrTouch) {
+      let rafPending = 0;
+      const onScroll = () => {
+        if (rafPending) return;
+        rafPending = window.requestAnimationFrame(() => {
+          rafPending = 0;
+          updateProgress();
+        });
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
       updateProgress();
-      return () => window.removeEventListener("scroll", updateProgress);
+      return () => {
+        if (rafPending) window.cancelAnimationFrame(rafPending);
+        window.removeEventListener("scroll", onScroll);
+      };
     }
 
     const lenis = new Lenis({

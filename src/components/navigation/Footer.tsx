@@ -39,7 +39,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-[#0B0A09] text-[#F4F0E8] border-t border-[rgba(244,240,232,0.1)] pt-20 pb-10 relative overflow-hidden">
+    <footer className="bg-[#0B0A09] text-[#F4F0E8] border-t border-[rgba(244,240,232,0.1)] pt-20 pb-24 sm:pb-10 relative overflow-hidden">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
         {/* Top Row: Newsletter & Navigation Columns */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-10 pb-16 border-b border-[rgba(244,240,232,0.1)]">

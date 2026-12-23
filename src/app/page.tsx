@@ -61,60 +61,64 @@ export default function HomePage() {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const isMobile =
+      window.innerWidth < 1024 || window.matchMedia("(pointer: coarse)").matches;
+
     const ctx = gsap.context(() => {
-      // Staggered editorial rises
+      // Staggered editorial rises (snappier on mobile, zero heavy transforms)
       gsap.utils.toArray<HTMLElement>(".reveal-section").forEach((el) => {
         gsap.from(el, {
-          y: 42,
+          y: isMobile ? 18 : 42,
           opacity: 0,
-          duration: 1.0,
+          duration: isMobile ? 0.55 : 1.0,
           ease: "power3.out",
           clearProps: "transform",
           scrollTrigger: {
             trigger: el,
-            start: "top 86%",
+            start: isMobile ? "top 92%" : "top 86%",
             once: true,
           },
         });
       });
 
-      // Architectural curtain unveils on split & editorial photography
-      gsap.utils.toArray<HTMLElement>(".curtain-reveal").forEach((frame) => {
-        gsap.fromTo(
-          frame,
-          { clipPath: "inset(12% 0% 0% 0%)" },
-          {
-            clipPath: "inset(0% 0% 0% 0%)",
-            duration: 1.15,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: frame,
-              start: "top 84%",
-              once: true,
-            },
-          }
-        );
-      });
-
-      // Scroll-scrubbed horology dial rotation in the Oxblood Roue du Destin chapter
-      const dial = mainRef.current?.querySelector(".roue-ambient-dial");
-      if (dial) {
-        gsap.to(dial, {
-          rotation: 120,
-          ease: "none",
-          scrollTrigger: {
-            trigger: dial.parentElement as HTMLElement,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 0.7,
-          },
+      // Architectural curtain unveils & scrubbed horology dial on desktop only
+      if (!isMobile) {
+        gsap.utils.toArray<HTMLElement>(".curtain-reveal").forEach((frame) => {
+          gsap.fromTo(
+            frame,
+            { clipPath: "inset(12% 0% 0% 0%)" },
+            {
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 1.15,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: frame,
+                start: "top 84%",
+                once: true,
+              },
+            }
+          );
         });
+
+        const dial = mainRef.current?.querySelector(".roue-ambient-dial");
+        if (dial) {
+          gsap.to(dial, {
+            rotation: 120,
+            ease: "none",
+            scrollTrigger: {
+              trigger: dial.parentElement as HTMLElement,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.7,
+            },
+          });
+        }
       }
       // Ensure triggers below pinned SavoirFaireScrollReel compute accurate positions
     }, mainRef);
-    const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 300);
+    const refreshTimer = isMobile ? 0 : window.setTimeout(() => ScrollTrigger.refresh(), 300);
     return () => {
-      window.clearTimeout(refreshTimer);
+      if (refreshTimer) window.clearTimeout(refreshTimer);
       ctx.revert();
     };
   }, []);
@@ -122,7 +126,7 @@ export default function HomePage() {
   const currentQuote = quotes[quoteIdx];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] overflow-x-clip">
       <Navbar />
       <EditorialChapterRail />
 

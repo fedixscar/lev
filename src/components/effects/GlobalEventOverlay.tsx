@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { getActiveEvent, SeasonalEvent, EVENTS_UPDATED_EVENT } from "@/lib/events";
 import { useCart } from "@/context/CartContext";
@@ -52,7 +52,7 @@ export function GlobalEventOverlay() {
 
   const showBanner = Boolean(activeEvent?.showTopBanner && !bannerDismissed && !isDashboard);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (!showBanner || !bannerRef.current) {
       root.style.setProperty("--banner-offset", "0px");
@@ -84,7 +84,13 @@ export function GlobalEventOverlay() {
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
+    const isMobileOrTouch =
+      typeof window !== "undefined" &&
+      (window.innerWidth < 1024 ||
+        window.matchMedia("(pointer: coarse)").matches ||
+        "ontouchstart" in window);
+    // Skip full-screen fixed particle canvas on mobile/touch devices to keep scrolling silky at 60fps
+    if (prefersReduced || isMobileOrTouch) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -242,7 +248,7 @@ export function GlobalEventOverlay() {
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="fixed inset-0 pointer-events-none z-[35] select-none"
+          className="hidden lg:block fixed inset-0 pointer-events-none z-[35] select-none"
         />
       )}
 

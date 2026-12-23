@@ -19,7 +19,8 @@ export function MaisonHeritageSection() {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px)", () => {
       const img = imgWrapRef.current?.querySelector(".parallax-img");
       if (img && imgWrapRef.current) {
         gsap.fromTo(
@@ -38,8 +39,8 @@ export function MaisonHeritageSection() {
           }
         );
       }
-    }, imgWrapRef);
-    return () => ctx.revert();
+    });
+    return () => mm.revert();
   }, []);
 
   const specs = [
