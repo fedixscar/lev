@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Footer } from "@/components/navigation/Footer";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
-import { formatTND } from "@/lib/utils";
+import { getAllProducts } from "@/lib/catalogue";
+import { formatTND, cn } from "@/lib/utils";
 import {
   Briefcase,
   Target,
@@ -17,62 +18,92 @@ import {
   Plus,
 } from "lucide-react";
 
+interface ResellerSale {
+  id: string;
+  resellerName?: string;
+  orderRef: string;
+  product: string;
+  amountTND?: number;
+  commissionTND: number;
+  status: string;
+  date: string;
+}
+
+const RANK_RATES: Record<string, number> = {
+  Iron: 5.0,
+  Bronze: 6.0,
+  Gold: 7.5,
+  Platinum: 8.5,
+  Diamond: 9.0,
+  Master: 10.0,
+};
+
+const RANKS = [
+  { name: "Iron", commission: "5 TND / vente" },
+  { name: "Bronze", commission: "6 TND / vente" },
+  { name: "Gold", commission: "7.5 TND / vente" },
+  { name: "Platinum", commission: "8.5 TND / vente" },
+  { name: "Diamond", commission: "9 TND / vente" },
+  { name: "Master", commission: "10 TND / vente" },
+];
+
 export default function ResellerDashboardPage() {
   const { user, isLoading } = useAuth();
   const { showToast } = useNotification();
 
-  const [activeTab, setActiveTab] = useState<"overview" | "submit" | "sales" | "objectives" | "chat">("overview");
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "submit" | "sales" | "objectives" | "chat"
+  >("overview");
 
-  // Dynamic Reseller Rank & Rates
   const currentRank = user?.resellerRank || "Bronze";
-  const RANK_RATES: Record<string, number> = {
-    Iron: 5.0,
-    Bronze: 6.0,
-    Gold: 7.5,
-    Platinum: 8.5,
-    Diamond: 9.0,
-    Master: 10.0,
-  };
   const commissionPerSale = RANK_RATES[currentRank] || 6.0;
 
-  // New Sale Form
+  const [productOptions, setProductOptions] = useState<string[]>([
+    "Onde d'Or (100ml)",
+    "Onde d'Or (50ml)",
+    "Sillage d'Olivier (100ml)",
+    "Néroli Flottant (50ml)",
+    "Oud Impérial (100ml)",
+    "Coffret Sur-Mesure",
+  ]);
+
   const [orderRef, setOrderRef] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [productSold, setProductSold] = useState("Onde d'Or (100ml)");
   const [evidenceNotes, setEvidenceNotes] = useState("");
 
-  // Real submitted sales history (loaded from storage)
-  const [salesList, setSalesList] = useState<Array<{
-    id: string;
-    resellerName?: string;
-    orderRef: string;
-    product: string;
-    amountTND?: number;
-    commissionTND: number;
-    status: string;
-    date: string;
-  }>>([]);
+  const [salesList, setSalesList] = useState<ResellerSale[]>([]);
 
-  // Load reseller sales from local store
-  React.useEffect(() => {
+  useEffect(() => {
     try {
       const stored = localStorage.getItem("levania_reseller_sales");
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          setSalesList(parsed);
-        }
+        if (Array.isArray(parsed)) setSalesList(parsed);
       }
     } catch {
       // ignore
     }
+
+    const live = getAllProducts();
+    if (live.length > 0) {
+      const opts = live.flatMap((p) => [
+        `${p.name} (50ml)`,
+        `${p.name} (100ml)`,
+      ]);
+      opts.push("Coffret Sur-Mesure");
+      setProductOptions(opts);
+      setProductSold(opts[0]);
+    }
   }, []);
 
-  // Dynamically computed commission metrics
   const pendingSales = salesList.filter(
     (s) => s.status === "En Attente" || s.status === "En Attente de Revue"
   );
-  const pendingCommissionTND = pendingSales.reduce((sum, s) => sum + (Number(s.commissionTND) || 0), 0);
+  const pendingCommissionTND = pendingSales.reduce(
+    (sum, s) => sum + (Number(s.commissionTND) || 0),
+    0
+  );
   const approvedCommissionTND = salesList
     .filter((s) => s.status === "Approuvée")
     .reduce((sum, s) => sum + (Number(s.commissionTND) || 0), 0);
@@ -80,13 +111,12 @@ export default function ResellerDashboardPage() {
     .filter((s) => s.status === "Payée")
     .reduce((sum, s) => sum + (Number(s.commissionTND) || 0), 0);
 
-  // Chat messages initialized with official welcome
   const [chatMessages, setChatMessages] = useState([
     {
       id: "c1",
       sender: "Direction Lévania",
       role: "admin",
-      text: "Bienvenue sur le salon officiel du Réseau Revendeurs Lévania. Cet espace sécurisé vous permet d'échanger avec l'administration et de suivre les réapprovisionnements.",
+      text: "Bienvenue sur le canal officiel du réseau partenaires Lévania. Cet espace vous permet d'échanger avec l'administration et de suivre vos réapprovisionnements.",
       time: "09:00",
     },
   ]);
@@ -122,8 +152,8 @@ export default function ResellerDashboardPage() {
     setActiveTab("sales");
 
     showToast(
-      "Vente Soumise à l'Administration",
-      `Référence ${newSale.orderRef} enregistrée \u2022 Commission : ${commissionPerSale} TND`,
+      "Vente soumise",
+      `Réf. ${newSale.orderRef} — Commission : ${commissionPerSale} TND`,
       "luxury"
     );
   };
@@ -145,21 +175,14 @@ export default function ResellerDashboardPage() {
     setNewMessage("");
   };
 
-  const RANKS = [
-    { name: "Iron", commission: "5 TND / vente", color: "text-zinc-600", bg: "bg-zinc-50" },
-    { name: "Bronze", commission: "6 TND / vente", color: "text-amber-700", bg: "bg-amber-50" },
-    { name: "Gold", commission: "7.5 TND / vente", color: "text-amber-600", bg: "bg-amber-50" },
-    { name: "Platinum", commission: "8.5 TND / vente", color: "text-slate-700", bg: "bg-slate-50" },
-    { name: "Diamond", commission: "9 TND / vente", color: "text-sky-700", bg: "bg-sky-50" },
-    { name: "Master", commission: "10 TND / vente", color: "text-[#541B28]", bg: "bg-[#FAF7F2]" },
-  ];
-
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
         <div className="text-center space-y-4">
-          <div className="w-10 h-10 border-2 border-[#541B28] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs uppercase tracking-widest text-[#541B28] font-bold">Vérification de l&apos;accréditation revendeur...</p>
+          <div className="w-8 h-8 border border-[#C4A46A] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+            Vérification de l&apos;accréditation…
+          </p>
         </div>
       </div>
     );
@@ -167,34 +190,31 @@ export default function ResellerDashboardPage() {
 
   if (!user || (user.role !== "reseller" && user.role !== "admin")) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2]">
+      <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
         <Navbar />
-        <main className="flex-1 flex items-center justify-center px-4 py-28">
-          <div className="max-w-md w-full bg-white rounded-3xl border border-[#541B28]/20 p-8 text-center shadow-xl">
-            <div className="w-16 h-16 rounded-2xl bg-[#541B28]/10 text-[#541B28] flex items-center justify-center mx-auto mb-4 border border-[#541B28]/20">
-              <Briefcase className="w-8 h-8 text-[#541B28]" />
+        <main className="flex-1 flex items-center justify-center px-4 py-32">
+          <div className="max-w-md w-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center space-y-6">
+            <Briefcase className="w-8 h-8 text-[var(--accent-brass)] mx-auto" strokeWidth={1.3} />
+            <div className="space-y-2">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--accent-brass)]">
+                Portail partenaires
+              </p>
+              <h1 className="font-display text-3xl font-normal">
+                Espace revendeurs agréés
+              </h1>
+              <p className="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
+                Cet espace est réservé aux partenaires accrédités de Lévania. Connectez-vous pour suivre vos ventes et commissions.
+              </p>
             </div>
-            <span className="text-[10px] uppercase tracking-widest text-[#541B28] font-bold block mb-1">
-              Portail Partenaires
-            </span>
-            <h1 className="font-serif text-2xl text-burgundy-gradient font-light mb-3">
-              Espace Revendeurs Agréés
-            </h1>
-            <p className="text-xs text-[#5A4B4E] leading-relaxed mb-6">
-              Cet espace est strictement réservé aux partenaires revendeurs de la maison LÉVANIA PARFUMS. Connectez-vous avec vos identifiants pour accéder à votre tableau de bord des commissions.
-            </p>
-            <div className="space-y-3">
-              <Link
-                href="/login?redirect=/reseller"
-                className="w-full inline-flex justify-center items-center gap-2 py-3 px-6 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider transition-colors shadow-lg"
-              >
-                <span>S&apos;identifier en tant que Revendeur</span>
+            <div className="space-y-3 pt-2">
+              <Link href="/login?redirect=/reseller" className="w-full py-3.5 luxury-btn-primary">
+                S&apos;identifier
               </Link>
               <Link
                 href="/"
-                className="block text-xs text-[#756B6D] hover:text-[#541B28] transition-colors"
+                className="block text-xs text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               >
-                Retourner à la boutique publique
+                Retourner à la boutique
               </Link>
             </div>
           </div>
@@ -204,274 +224,298 @@ export default function ResellerDashboardPage() {
     );
   }
 
+  const tabs = [
+    { id: "overview", label: "Synthèse", icon: TrendingUp },
+    { id: "submit", label: "Déclarer", icon: Plus },
+    { id: "sales", label: "Commissions", icon: DollarSign },
+    { id: "objectives", label: "Objectifs", icon: Target },
+    { id: "chat", label: "Canal réseau", icon: MessageSquare },
+  ] as const;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2] selection:bg-[#541B28] selection:text-[#FAF7F2]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <Navbar />
 
-      <main className="flex-1 pt-28 pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 pt-28 sm:pt-32 pb-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-10">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-[#541B28]/15">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#434B36]/30 text-[#434B36] text-xs font-bold mb-2 shadow-sm">
-                <Briefcase className="w-3.5 h-3.5" />
-                <span>Réseau Officiel Revendeurs Lévania</span>
-              </div>
-              <h1 className="font-serif text-3xl sm:text-4xl text-burgundy-gradient font-light">
-                Portail Revendeur • {user?.name || "Amira Khemir"}
+          <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+            <div className="space-y-1.5">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--accent-brass)]">
+                Réseau revendeurs officiel
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-normal">
+                {user.name}
               </h1>
-              <p className="text-xs text-[#756B6D] mt-1">
-                Identifiant : <span className="font-mono text-[#541B28] font-bold">RES-MASTER-77</span> • Rang Actuel : <strong className="text-[#434B36] font-bold">Master (10 TND / Vente)</strong>
+              <p className="text-xs text-[var(--ink-muted)]">
+                Rang actuel : <strong className="text-[var(--ink-primary)] font-medium">{currentRank}</strong> ({formatTND(commissionPerSale)} / flacon)
               </p>
             </div>
 
             <button
+              type="button"
               onClick={() => setActiveTab("submit")}
-              className="px-6 py-2.5 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-md transition-colors"
+              className="px-6 py-3 luxury-btn-primary text-[11px] w-fit cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-[#DFC68B]" />
-              <span>Déclarer une Vente</span>
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span>Déclarer une vente</span>
             </button>
-          </div>
+          </header>
 
-          {/* Navigation Tabs */}
-          <div className="grid grid-cols-2 sm:flex sm:flex-nowrap gap-2 sm:overflow-x-auto pb-4 mb-8 border-b border-[#541B28]/10 no-scrollbar">
-            {[
-              { id: "overview", label: "Tableau de Bord", icon: TrendingUp },
-              { id: "submit", label: "Déclarer une Vente", icon: Plus },
-              { id: "sales", label: "Suivi des Commissions", icon: DollarSign },
-              { id: "objectives", label: "Objectifs & Bonus", icon: Target },
-              { id: "chat", label: "Messagerie Réseau", icon: MessageSquare },
-            ].map((tab) => {
+          {/* Underline Tab Bar */}
+          <nav
+            aria-label="Sections revendeur"
+            className="flex gap-6 overflow-x-auto border-b border-[var(--border-hairline)]"
+          >
+            {tabs.map((tab) => {
               const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  className={`px-3 sm:px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center justify-center sm:justify-start text-center sm:text-left gap-2 transition-all sm:whitespace-nowrap shadow-sm ${tab.id === "chat" ? "col-span-2 sm:col-span-1" : ""} ${
-                    activeTab === tab.id
-                      ? "bg-[#541B28] text-[#FAF7F2] shadow-md shadow-[#541B28]/25"
-                      : "bg-white text-[#5A4B4E] hover:text-[#541B28] border border-[#541B28]/15"
-                  }`}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "relative pb-3.5 text-xs uppercase tracking-[0.14em] flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer",
+                    isActive
+                      ? "text-[var(--ink-primary)] font-medium"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  )}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>{tab.label}</span>
+                  {isActive && (
+                    <span className="absolute bottom-0 inset-x-0 h-[1.5px] bg-[#C4A46A]" />
+                  )}
                 </button>
               );
             })}
-          </div>
+          </nav>
 
-          {/* TAB 1: OVERVIEW */}
+          {/* Overview */}
           {activeTab === "overview" && (
-            <div className="space-y-8 animate-in fade-in">
-              {/* Financial & Performance Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="p-6 rounded-3xl bg-white border border-[#541B28]/15 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-widest text-[#756B6D] font-bold block mb-1">
-                    Commissions Payées
+            <div className="space-y-10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
+                <div className="bg-[var(--bg-canvas)] p-6 space-y-2">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                    Commissions payées
                   </span>
-                  <div className="font-serif text-3xl text-[#434B36] font-bold">
+                  <p className="font-display text-3xl font-normal tabular-nums">
                     {formatTND(paidCommissionTND)}
-                  </div>
-                  <span className="text-xs text-[#756B6D] mt-1 block">Versées sur compte bancaire</span>
+                  </p>
+                  <span className="text-xs text-[var(--ink-muted)] block">Versées par virement</span>
                 </div>
-
-                <div className="p-6 rounded-3xl bg-white border border-[#541B28]/15 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-widest text-[#756B6D] font-bold block mb-1">
-                    Commissions Validées (Payables)
+                <div className="bg-[var(--bg-canvas)] p-6 space-y-2">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                    Validées (payables)
                   </span>
-                  <div className="font-serif text-3xl text-burgundy-gradient font-bold">
+                  <p className="font-display text-3xl font-normal tabular-nums text-[var(--accent-brass)]">
                     {formatTND(approvedCommissionTND)}
-                  </div>
-                  <span className="text-xs text-[#541B28] font-bold mt-1 block">Prêtes pour le virement du 20</span>
+                  </p>
+                  <span className="text-xs text-[var(--ink-muted)] block">Échéance mensuelle le 20</span>
                 </div>
-
-                <div className="p-6 rounded-3xl bg-white border border-[#541B28]/15 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-widest text-[#756B6D] font-bold block mb-1">
-                    En Cours d&apos;Audit Admin
+                <div className="bg-[var(--bg-canvas)] p-6 space-y-2">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                    En vérification
                   </span>
-                  <div className="font-serif text-3xl text-[#852538] font-bold">
+                  <p className="font-display text-3xl font-normal tabular-nums">
                     {formatTND(pendingCommissionTND)}
-                  </div>
-                  <span className="text-xs text-[#756B6D] mt-1 block">
-                    {pendingSales.length} vente{pendingSales.length > 1 ? "s" : ""} en vérification
+                  </p>
+                  <span className="text-xs text-[var(--ink-muted)] block">
+                    {pendingSales.length} vente(s) en audit
                   </span>
                 </div>
-
-                <div className="p-6 rounded-3xl bg-white border border-[#541B28]/20 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-widest text-[#541B28] font-bold block mb-1">
-                    Rang Réseau
+                <div className="bg-[var(--bg-canvas)] p-6 space-y-2">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                    Rang réseau
                   </span>
-                  <div className="font-serif text-3xl text-[#23181A] font-bold">
-                    {currentRank}
-                  </div>
-                  <span className="text-xs text-[#434B36] font-bold mt-1 block">
-                    Taux : {commissionPerSale} TND / flacon
+                  <p className="font-display text-3xl font-normal">{currentRank}</p>
+                  <span className="text-xs text-[var(--ink-muted)] block">
+                    {formatTND(commissionPerSale)} / flacon
                   </span>
                 </div>
               </div>
 
-              {/* Ranks Hierarchy Showcase */}
-              <div className="p-6 rounded-3xl bg-white border border-[#541B28]/15 shadow-sm space-y-4">
-                <h3 className="font-serif text-xl text-[#23181A] font-semibold">
-                  Hiérarchie des Rangs Métalliques & Commissions
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                  {RANKS.map((r) => (
-                    <div
-                      key={r.name}
-                      className={`p-4 rounded-2xl border text-center ${r.bg} ${
-                        r.name === currentRank ? "ring-2 ring-[#541B28] border-[#541B28] bg-white shadow-md" : "border-[#541B28]/10 opacity-75"
-                      }`}
-                    >
-                      <span className={`font-serif text-lg font-bold block ${r.color}`}>{r.name}</span>
-                      <span className="text-xs text-[#5A4B4E] block mt-1">{r.commission}</span>
-                      {r.name === currentRank && (
-                        <span className="mt-2 text-[9px] uppercase px-2 py-0.5 rounded-full bg-[#541B28] text-[#FAF7F2] font-bold block">
-                          Actuel
-                        </span>
-                      )}
-                    </div>
-                  ))}
+              <div className="space-y-4">
+                <h2 className="text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+                  Barème des rangs partenaires
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
+                  {RANKS.map((r) => {
+                    const isCurrent = r.name === currentRank;
+                    return (
+                      <div
+                        key={r.name}
+                        className={cn(
+                          "p-5 space-y-1 text-center",
+                          isCurrent
+                            ? "bg-[var(--bg-elevated)] border-t-2 border-t-[#C4A46A]"
+                            : "bg-[var(--bg-canvas)] opacity-75"
+                        )}
+                      >
+                        <p className="font-display text-xl font-normal">{r.name}</p>
+                        <p className="text-[11px] text-[var(--ink-muted)]">{r.commission}</p>
+                        {isCurrent && (
+                          <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--accent-brass)] block pt-1">
+                            Actuel
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB 2: SUBMIT SALE */}
+          {/* Submit */}
           {activeTab === "submit" && (
-            <div className="max-w-2xl mx-auto rounded-3xl bg-white border border-[#541B28]/20 p-8 shadow-xl space-y-6 animate-in fade-in">
-              <div>
-                <h3 className="font-serif text-2xl text-burgundy-gradient font-light">
-                  Déclarer une Nouvelle Vente
-                </h3>
-                <p className="text-xs text-[#756B6D] mt-1">
-                  Chaque vente déclarée est vérifiée par l&apos;administration avec la référence de la commande pour validation de votre commission.
+            <div className="max-w-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 sm:p-10 space-y-6">
+              <div className="space-y-1">
+                <h2 className="font-display text-3xl font-normal">Déclarer une vente</h2>
+                <p className="text-xs text-[var(--ink-muted)]">
+                  Chaque référence est contrôlée par l&apos;administration avant validation de votre commission.
                 </p>
               </div>
 
-              <form onSubmit={handleSubmitSale} className="space-y-4">
+              <form onSubmit={handleSubmitSale} className="space-y-5">
                 <div>
-                  <label className="text-[10px] text-[#756B6D] uppercase tracking-wider block mb-1 font-bold">
-                    Numéro de Commande Lévania (Ex: LEV-2026-9501)
+                  <label
+                    htmlFor="reseller-order-ref"
+                    className="block text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] mb-2"
+                  >
+                    Référence commande (ex: LEV-2026-9501)
                   </label>
                   <input
+                    id="reseller-order-ref"
                     type="text"
                     required
                     placeholder="LEV-2026-XXXX"
                     value={orderRef}
                     onChange={(e) => setOrderRef(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl px-4 py-2.5 text-xs text-[#23181A] uppercase font-mono focus:outline-none focus:border-[#541B28]"
+                    className="atelier-input uppercase font-mono text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-[#756B6D] uppercase tracking-wider block mb-1 font-bold">
-                    Téléphone du Client Livré
+                  <label
+                    htmlFor="reseller-phone"
+                    className="block text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] mb-2"
+                  >
+                    Téléphone client livré
                   </label>
                   <input
+                    id="reseller-phone"
                     type="tel"
                     required
                     placeholder="+216 XX XXX XXX"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl px-4 py-2.5 text-xs text-[#23181A] focus:outline-none focus:border-[#541B28]"
+                    className="atelier-input text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-[#756B6D] uppercase tracking-wider block mb-1 font-bold">
-                    Flacon Vendu
+                  <label
+                    htmlFor="reseller-product"
+                    className="block text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] mb-2"
+                  >
+                    Flacon vendu
                   </label>
                   <select
+                    id="reseller-product"
                     value={productSold}
                     onChange={(e) => setProductSold(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl px-3 py-2.5 text-xs text-[#23181A] font-medium focus:outline-none focus:border-[#541B28]"
+                    className="atelier-input text-xs bg-transparent"
                   >
-                    <option value="Onde d'Or (100ml)">Onde d&apos;Or (100ml)</option>
-                    <option value="Onde d'Or (50ml)">Onde d&apos;Or (50ml)</option>
-                    <option value="Sillage d'Olivier (100ml)">Sillage d&apos;Olivier (100ml)</option>
-                    <option value="Néroli Flottant (50ml)">Néroli Flottant (50ml)</option>
-                    <option value="Oud Impérial (100ml)">Oud Impérial (100ml)</option>
-                    <option value="Coffret Sur-Mesure">Coffret Sur-Mesure</option>
+                    {productOptions.map((opt) => (
+                      <option key={opt} value={opt} className="bg-[#0B0A09] text-[#F4F0E8]">
+                        {opt}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-[#756B6D] uppercase tracking-wider block mb-1 font-bold">
-                    Commentaire ou Preuve Additionnelle
+                  <label
+                    htmlFor="reseller-notes"
+                    className="block text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] mb-2"
+                  >
+                    Remarques
                   </label>
                   <textarea
+                    id="reseller-notes"
                     rows={2}
-                    placeholder="Remarques éventuelles sur la livraison ou le client..."
+                    placeholder="Informations complémentaires…"
                     value={evidenceNotes}
                     onChange={(e) => setEvidenceNotes(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl px-4 py-2 text-xs text-[#23181A] focus:outline-none focus:border-[#541B28]"
+                    className="atelier-input text-xs resize-none"
                   />
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#541B28]/15 flex justify-between items-center text-xs">
-                  <span className="text-[#5A4B4E]">Commission calculée selon votre rang ({currentRank}) :</span>
-                  <span className="font-serif text-base text-[#541B28] font-bold">{formatTND(commissionPerSale)}</span>
+                <div className="py-4 border-y border-[var(--border-hairline)] flex justify-between items-center text-xs">
+                  <span className="text-[var(--ink-muted)]">
+                    Commission estimée ({currentRank})
+                  </span>
+                  <span className="font-display text-2xl text-[var(--accent-brass)] tabular-nums">
+                    {formatTND(commissionPerSale)}
+                  </span>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider transition-colors shadow-md"
-                >
-                  Soumettre pour Audit
+                <button type="submit" className="w-full py-3.5 luxury-btn-primary cursor-pointer">
+                  Soumettre pour validation
                 </button>
               </form>
             </div>
           )}
 
-          {/* TAB 3: SALES HISTORY */}
+          {/* Sales History */}
           {activeTab === "sales" && (
-            <div className="rounded-3xl bg-white border border-[#541B28]/15 p-6 shadow-sm animate-in fade-in">
-              <h3 className="font-serif text-2xl text-[#23181A] font-semibold mb-4">
-                Historique de Vos Ventes & Commissions
-              </h3>
+            <div className="space-y-6">
+              <h2 className="font-display text-3xl font-normal">
+                Historique des ventes & commissions
+              </h2>
 
               {salesList.length === 0 ? (
-                <div className="rounded-2xl bg-[#FAF7F2]/60 border border-[#541B28]/10 p-10 text-center">
-                  <Briefcase className="w-10 h-10 text-[#541B28]/40 mx-auto mb-3" />
-                  <h4 className="font-serif text-base text-[#23181A] font-semibold mb-1">
-                    Aucune vente enregistrée pour le moment
-                  </h4>
-                  <p className="text-xs text-[#756B6D] max-w-md mx-auto">
-                    Dès que vous concluez une vente, utilisez l&apos;onglet « Déclarer une Vente » pour soumettre le numéro de commande et percevoir vos commissions.
+                <div className="py-16 border border-dashed border-[var(--border-hairline)] text-center space-y-2">
+                  <p className="font-display text-2xl font-normal">Aucune vente enregistrée</p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Déclarez votre première commande depuis l&apos;onglet &laquo; Déclarer &raquo;.
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead>
-                      <tr className="text-[#756B6D] uppercase tracking-wider border-b border-[#541B28]/10 pb-2 font-bold">
-                        <th className="pb-3">Réf Commande</th>
-                        <th className="pb-3">Produit</th>
-                        <th className="pb-3">Date</th>
-                        <th className="pb-3">Commission</th>
-                        <th className="pb-3">Statut Validation</th>
+                <div className="overflow-x-auto border border-[var(--border-hairline)]">
+                  <table className="w-full text-xs sm:text-sm text-left rtl:text-right">
+                    <thead className="bg-[var(--bg-surface)] text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                      <tr>
+                        <th className="py-3.5 px-5 font-medium">Réf.</th>
+                        <th className="py-3.5 px-5 font-medium">Produit</th>
+                        <th className="py-3.5 px-5 font-medium">Date</th>
+                        <th className="py-3.5 px-5 font-medium">Commission</th>
+                        <th className="py-3.5 px-5 font-medium">Statut</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#541B28]/5">
+                    <tbody className="divide-y divide-[var(--border-hairline)]">
                       {salesList.map((s) => (
-                        <tr key={s.id} className="hover:bg-[#FAF7F2]">
-                          <td className="py-3 font-mono font-bold text-[#541B28]">{s.orderRef}</td>
-                          <td className="py-3 text-[#23181A] font-medium">{s.product}</td>
-                          <td className="py-3 text-[#756B6D]">{s.date}</td>
-                          <td className="py-3 font-serif text-[#541B28] font-bold">
+                        <tr key={s.id} className="hover:bg-[var(--bg-surface)]/50">
+                          <td className="py-4 px-5 font-mono text-xs text-[var(--accent-brass)]">
+                            {s.orderRef}
+                          </td>
+                          <td className="py-4 px-5">{s.product}</td>
+                          <td className="py-4 px-5 text-[var(--ink-muted)]">{s.date}</td>
+                          <td className="py-4 px-5 tabular-nums font-medium">
                             {formatTND(s.commissionTND)}
                           </td>
-                          <td className="py-3">
+                          <td className="py-4 px-5">
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={cn(
+                                "px-2.5 py-1 text-[10px] uppercase tracking-[0.1em] border",
                                 s.status === "Payée"
-                                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                  ? "border-emerald-500/40 text-emerald-500"
                                   : s.status === "Approuvée"
-                                  ? "bg-sky-50 text-sky-800 border border-sky-200"
-                                  : "bg-amber-50 text-amber-800 border border-amber-200"
-                              }`}
+                                  ? "border-sky-500/40 text-sky-400"
+                                  : "border-[#C4A46A]/40 text-[var(--accent-brass)]"
+                              )}
                             >
                               {s.status}
                             </span>
@@ -485,110 +529,112 @@ export default function ResellerDashboardPage() {
             </div>
           )}
 
-          {/* TAB 4: OBJECTIVES & BONUSES */}
+          {/* Objectives */}
           {activeTab === "objectives" && (
-            <div className="space-y-6 animate-in fade-in">
-              <h3 className="font-serif text-2xl text-[#23181A] font-semibold">Objectifs Périodiques & Primes</h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {[
-                  {
-                    title: "Objectif Hebdomadaire",
-                    target: "8 Flacons",
-                    current: `${Math.min(salesList.length, 8)} / 8`,
-                    pct: Math.min(100, Math.round((Math.min(salesList.length, 8) / 8) * 100)),
-                    bonus: "+50 TND Bonus",
-                    deadline: "Ce Dimanche 23h59",
-                  },
-                  {
-                    title: "Challenge Mensuel Prestige",
-                    target: "30 Flacons",
-                    current: `${Math.min(salesList.length, 30)} / 30`,
-                    pct: Math.min(100, Math.round((Math.min(salesList.length, 30) / 30) * 100)),
-                    bonus: "+200 TND Bonus",
-                    deadline: "Fin du Mois",
-                  },
-                  {
-                    title: "Défi Collection Sombre",
-                    target: "5 Flacons Oud Impérial",
-                    current: `${Math.min(salesList.length, 5)} / 5`,
-                    pct: Math.min(100, Math.round((Math.min(salesList.length, 5) / 5) * 100)),
-                    bonus: "+1 Flacon 50ml Offert",
-                    deadline: "Dans 10 jours",
-                  },
-                ].map((obj, i) => (
-                  <div key={i} className="p-6 rounded-3xl bg-white border border-[#541B28]/15 shadow-sm">
-                    <span className="text-[10px] uppercase tracking-widest text-[#541B28] font-bold block mb-1">
-                      {obj.title}
-                    </span>
-                    <h4 className="font-serif text-xl text-[#23181A] font-semibold mb-2">{obj.target}</h4>
-                    <div className="flex justify-between text-xs text-[#756B6D] mb-1">
-                      <span>Progression : {obj.current}</span>
-                      <span className="text-[#434B36] font-bold">{obj.bonus}</span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  title: "Objectif hebdomadaire",
+                  target: "8 flacons",
+                  current: Math.min(salesList.length, 8),
+                  total: 8,
+                  bonus: "+50 TND",
+                  deadline: "Dimanche 23h59",
+                },
+                {
+                  title: "Challenge mensuel",
+                  target: "30 flacons",
+                  current: Math.min(salesList.length, 30),
+                  total: 30,
+                  bonus: "+200 TND",
+                  deadline: "Fin du mois",
+                },
+                {
+                  title: "Défi Onde Sombre",
+                  target: "5 Oud Impérial",
+                  current: Math.min(salesList.length, 5),
+                  total: 5,
+                  bonus: "1 flacon 50ml offert",
+                  deadline: "Sous 10 jours",
+                },
+              ].map((obj) => {
+                const pct = Math.min(100, Math.round((obj.current / obj.total) * 100));
+                return (
+                  <div
+                    key={obj.title}
+                    className="p-7 border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-5"
+                  >
+                    <div className="space-y-1">
+                      <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                        {obj.title}
+                      </span>
+                      <h3 className="font-display text-2xl font-normal">{obj.target}</h3>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-[#FAF7F2] border border-[#541B28]/15 overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-[#541B28] to-[#852538] rounded-full transition-all duration-500"
-                        style={{ width: `${obj.pct}%` }}
-                      />
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-xs tabular-nums">
+                        <span className="text-[var(--ink-muted)]">
+                          {obj.current} / {obj.total}
+                        </span>
+                        <span className="text-[var(--accent-brass)]">{obj.bonus}</span>
+                      </div>
+                      <div className="w-full h-[2px] bg-[var(--border-hairline)]">
+                        <div className="h-full bg-[#C4A46A]" style={{ width: `${pct}%` }} />
+                      </div>
                     </div>
-                    <span className="text-[10px] text-[#756B6D] block mt-3">Échéance : {obj.deadline}</span>
+                    <p className="text-[11px] text-[var(--ink-muted)]">Échéance : {obj.deadline}</p>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
           )}
 
-          {/* TAB 5: GROUP & PRIVATE CHAT */}
+          {/* Chat */}
           {activeTab === "chat" && (
-            <div className="rounded-3xl bg-white border border-[#541B28]/15 p-6 shadow-xl h-[560px] flex flex-col justify-between animate-in fade-in">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-[#541B28]/10">
-                  <div className="flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-[#541B28]" />
-                    <h3 className="font-serif text-lg text-[#23181A] font-semibold">Salon Officiel du Réseau Revendeurs</h3>
-                  </div>
-                  <span className="text-[10px] text-[#434B36] font-bold flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Modéré par la Direction Générale
-                  </span>
-                </div>
+            <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] h-[520px] flex flex-col">
+              <div className="px-6 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
+                <h2 className="font-display text-xl font-normal">Salon officiel du réseau</h2>
+                <span className="text-[11px] text-[var(--ink-muted)]">
+                  Modéré par la direction
+                </span>
               </div>
 
-              {/* Message Feed */}
-              <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-2">
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
                 {chatMessages.map((m) => (
                   <div
                     key={m.id}
-                    className={`p-3.5 rounded-2xl max-w-lg text-xs leading-relaxed shadow-sm ${
+                    className={cn(
+                      "max-w-lg p-4 text-xs sm:text-sm space-y-1 border",
                       m.role === "admin"
-                        ? "bg-[#FAF7F2] border border-[#541B28]/15 text-[#23181A]"
-                        : "bg-[#541B28] text-[#FAF7F2] ml-auto"
-                    }`}
+                        ? "border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+                        : "border-[#C4A46A]/40 bg-[#C4A46A]/10 ml-auto"
+                    )}
                   >
-                    <div className="flex justify-between items-center mb-1 text-[10px]">
-                      <span className="font-bold">{m.sender}</span>
-                      <span className="opacity-70">{m.time}</span>
+                    <div className="flex justify-between gap-6 text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+                      <span>{m.sender}</span>
+                      <span className="tabular-nums">{m.time}</span>
                     </div>
-                    <p>{m.text}</p>
+                    <p className="leading-relaxed">{m.text}</p>
                   </div>
                 ))}
               </div>
 
-              {/* Compose */}
-              <form onSubmit={handleSendMessage} className="flex gap-2 pt-3 border-t border-[#541B28]/10">
+              <form
+                onSubmit={handleSendMessage}
+                className="p-4 border-t border-[var(--border-hairline)] flex gap-3"
+              >
                 <input
                   type="text"
-                  placeholder="Écrire un message au réseau ou à l'administration..."
+                  placeholder="Écrire au réseau ou à la direction…"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
-                  className="flex-1 bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl px-4 py-2.5 text-xs text-[#23181A] placeholder:text-[#756B6D] focus:outline-none focus:border-[#541B28]"
+                  className="flex-1 atelier-input text-xs"
                 />
                 <button
                   type="submit"
-                  className="p-2.5 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] transition-colors shadow-sm"
+                  aria-label="Envoyer le message"
+                  className="px-5 py-2.5 luxury-btn-primary cursor-pointer"
                 >
-                  <Send className="w-4 h-4 text-[#DFC68B]" />
+                  <Send className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </form>
             </div>

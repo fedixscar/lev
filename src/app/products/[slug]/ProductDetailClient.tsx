@@ -3,34 +3,33 @@
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ShoppingBag,
-  Check,
-  Truck,
-  QrCode,
   ArrowRight,
-  Zap,
-  Crown,
-  Gem,
+  ArrowLeft,
+  ArrowDown,
   Heart,
-  Sparkles,
-  Film,
   Share2,
+  QrCode,
+  Box,
+  Image as ImageIcon,
+  Maximize2,
+  Truck,
+  Check,
+  Minus,
+  Plus,
 } from "lucide-react";
-import { GoldStarLozenge, LuxuryDrop } from "@/components/ui/LuxuryIcons";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Footer } from "@/components/navigation/Footer";
 import { ProductCard } from "@/components/products/ProductCard";
-import { PRODUCTS, getAllProducts, PRODUCTS_UPDATED_EVENT } from "@/lib/catalogue";
+import { getAllProducts, PRODUCTS_UPDATED_EVENT } from "@/lib/catalogue";
 import { Product, PerfumeAtmosphere } from "@/types";
 import { formatTND, cn } from "@/lib/utils";
 import { useCart } from "@/context/CartContext";
 import { useNotification } from "@/context/NotificationContext";
 import { useWishlist } from "@/context/WishlistContext";
-import { WaveCanvas } from "@/components/brand/WaveCanvas";
-import { WaveMonogram } from "@/components/brand/WaveMonogram";
-import { AtomizerSpray } from "@/components/brand/AtomizerSpray";
 import { NoteAccordModal } from "@/components/discovery/NoteAccordModal";
 import { AuthenticityCertificateModal } from "@/components/products/AuthenticityCertificateModal";
 import { BottleViewerModal } from "@/components/products/BottleViewerModal";
@@ -39,8 +38,14 @@ import { useLanguage } from "@/context/LanguageContext";
 import { getLocalizedProduct, getLocalizedProducts } from "@/lib/i18n/catalogueLocale";
 import { CinematicAtmosphereBackground } from "@/components/products/CinematicAtmosphereBackground";
 import { getAtmosphereConfig } from "@/lib/atmosphere";
+import { CAMPAIGN_MEDIA, resolveEditorialProductImage } from "@/lib/editorialMedia";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+const PerfumeBottle3D = dynamic(
+  () => import("@/components/brand/PerfumeBottle3D").then((m) => m.PerfumeBottle3D),
+  { ssr: false }
+);
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -60,53 +65,54 @@ export function ProductDetailClient({
   const [baseProduct, setBaseProduct] = useState<Product | null>(
     directProduct || initialProduct || null
   );
+  const [catalogueList, setCatalogueList] = useState<Product[]>([]);
+  const [recentSlugs, setRecentSlugs] = useState<string[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // GSAP animation refs
-  const pageContainerRef = useRef<HTMLDivElement>(null);
-  const heroSectionRef = useRef<HTMLDivElement>(null);
   const bottleWrapperRef = useRef<HTMLDivElement>(null);
   const heroTextRef = useRef<HTMLDivElement>(null);
-  const pricingCardRef = useRef<HTMLDivElement>(null);
-  const pyramidSectionRef = useRef<HTMLDivElement>(null);
-  const atmosphereSectionRef = useRef<HTMLDivElement>(null);
+  const ritualSectionRef = useRef<HTMLElement>(null);
+  const pyramidSectionRef = useRef<HTMLElement>(null);
+  const prevNextRef = useRef<HTMLElement>(null);
 
-  // Live hydration from local catalogue and remote database
   useEffect(() => {
+    const all = getAllProducts();
+    setCatalogueList(all);
+
     const targetSlug = slug || initialProduct?.slug || directProduct?.slug;
     if (!targetSlug) {
       setIsLoaded(true);
       return;
     }
 
-    // 1. Instant check from local store / cached catalogue
-    const all = getAllProducts();
     const found = all.find((p) => p.slug === targetSlug || p.id === targetSlug);
-    if (found) {
-      setBaseProduct(found);
-    }
+    if (found) setBaseProduct(found);
     setIsLoaded(true);
 
-    // 2. Fetch fresh live product from remote database
+    try {
+      const raw = localStorage.getItem("levania_recently_viewed");
+      const prev: string[] = raw ? JSON.parse(raw) : [];
+      const updated = [targetSlug, ...prev.filter((s) => s !== targetSlug)].slice(0, 5);
+      localStorage.setItem("levania_recently_viewed", JSON.stringify(updated));
+      setRecentSlugs(prev.filter((s) => s !== targetSlug).slice(0, 4));
+    } catch {
+      // ignore storage errors
+    }
+
     fetch(`/api/products?slug=${targetSlug}`, { cache: "no-store" })
-      .then((res) => {
-        if (!res.ok) return null;
-        return res.json();
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.product) {
-          setBaseProduct(data.product);
-        }
+        if (data?.product) setBaseProduct(data.product);
       })
       .catch(() => {});
 
-    // 3. Listen for live updates (e.g. from admin modifications)
     const handleProductsUpdated = () => {
       const freshAll = getAllProducts();
-      const freshFound = freshAll.find((p) => p.slug === targetSlug || p.id === targetSlug);
-      if (freshFound) {
-        setBaseProduct(freshFound);
-      }
+      setCatalogueList(freshAll);
+      const freshFound = freshAll.find(
+        (p) => p.slug === targetSlug || p.id === targetSlug
+      );
+      if (freshFound) setBaseProduct(freshFound);
     };
 
     window.addEventListener(PRODUCTS_UPDATED_EVENT, handleProductsUpdated);
@@ -118,175 +124,180 @@ export function ProductDetailClient({
   const product = baseProduct ? getLocalizedProduct(baseProduct, locale) : null;
   const { addItem, setIsCartOpen } = useCart();
   const { showToast } = useNotification();
+  const { isInWishlist, toggleWishlist } = useWishlist();
 
   const [selectedSize, setSelectedSize] = useState<"50ml" | "100ml">("50ml");
-  const [selectedImage, setSelectedImage] = useState<string>(
-    directProduct?.images.main || initialProduct?.images.main || "/brand/bottle-and-cylinder.jpg"
-  );
-
-  useEffect(() => {
-    if (product?.images?.main) {
-      setSelectedImage(product.images.main);
-    }
-  }, [product?.id, product?.images?.main]);
-
-  const [quantity] = useState(1);
+  const [quantity, setQuantity] = useState<number>(1);
+  const [stageMode, setStageMode] = useState<"photo" | "3d">("photo");
+  const [selectedImage, setSelectedImage] = useState<string>("");
   const [selectedNote, setSelectedNote] = useState<string | null>(null);
   const [selectedLayer, setSelectedLayer] = useState<"tête" | "cœur" | "fond" | null>(null);
   const [isCertOpen, setIsCertOpen] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
 
-  // Wishlist & Share integration
-  const { isInWishlist, toggleWishlist } = useWishlist();
-  const isWishlisted = product ? (isInWishlist(product.id) || isInWishlist(product.slug)) : false;
+  const mainResolved = product
+    ? resolveEditorialProductImage(product.images?.main, {
+        collectionSlug: product.collectionSlug,
+        atmosphere: product.atmosphere,
+        kind: "main",
+      })
+    : "/brand/campaign-hero-bottle.jpg";
 
-  const handleShare = async () => {
-    if (!product) return;
-    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({
-          title: `LÉVANIA PARFUMS — ${product.name}`,
-          text: `${product.name} — ${product.subtitle}. Une création olfactive d'exception par la Maison Lévania.`,
-          url: shareUrl,
-        });
-        return;
-      } catch (err) {
-        // Fall back to clipboard if aborted or failed
-      }
-    }
-    // Clipboard fallback
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast(
-          "Lien de Haute Parfumerie Copié",
-          "L'adresse de cette création a été copiée dans votre presse-papier avec succès.",
-          "luxury"
-        );
-      }
-    } catch {
-      showToast("Lien du Flacon", shareUrl, "info");
-    }
-  };
+  const packagingResolved = product?.images?.packaging
+    ? resolveEditorialProductImage(product.images.packaging, {
+        collectionSlug: product.collectionSlug,
+        atmosphere: product.atmosphere,
+        kind: "packaging",
+      })
+    : CAMPAIGN_MEDIA.cylindersAtelier;
 
-  // Resolve Atmosphere
-  const atmosphere: PerfumeAtmosphere = (product?.atmosphere as PerfumeAtmosphere) || "LUXE";
+  useEffect(() => {
+    if (mainResolved) {
+      setSelectedImage(mainResolved);
+    }
+    setQuantity(1);
+  }, [product?.id, mainResolved]);
+
+  const atmosphere: PerfumeAtmosphere =
+    (product?.atmosphere as PerfumeAtmosphere) || "LUXE";
   const atmConfig = getAtmosphereConfig(atmosphere);
 
-  // GSAP ScrollTrigger & Entrance Animation
   useEffect(() => {
     if (!product) return;
-
-    // Check reduced motion preference
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      // 1. Initial Hero Entrance Animation
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
       if (bottleWrapperRef.current) {
-        tl.fromTo(
-          bottleWrapperRef.current,
-          { scale: 0.84, y: 70, opacity: 0, rotationY: -8 },
-          { scale: 1, y: 0, opacity: 1, rotationY: 0, duration: 1.5 }
-        );
-      }
-
-      if (heroTextRef.current) {
-        tl.fromTo(
-          heroTextRef.current.children,
-          { y: 35, opacity: 0 },
-          { y: 0, opacity: 1, stagger: 0.12, duration: 1 },
-          "-=1.1"
-        );
-      }
-
-      // 2. Parallax Bottle Movement on Scroll
-      if (bottleWrapperRef.current && heroSectionRef.current) {
-        gsap.to(bottleWrapperRef.current, {
-          scrollTrigger: {
-            trigger: heroSectionRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: 1.2,
-          },
-          y: 75,
-          scale: 0.95,
-          rotation: 2,
+        gsap.from(bottleWrapperRef.current, {
+          y: 30,
+          opacity: 0,
+          duration: 1.0,
+          ease: "power3.out",
+          clearProps: "transform",
         });
       }
-
-      // 3. Progressive Scroll Reveal for Atmosphere Section
-      if (atmosphereSectionRef.current) {
-        gsap.fromTo(
-          atmosphereSectionRef.current,
-          { y: 50, opacity: 0 },
-          {
-            scrollTrigger: {
-              trigger: atmosphereSectionRef.current,
-              start: "top 85%",
-            },
-            y: 0,
-            opacity: 1,
-            duration: 1.2,
-            ease: "power2.out",
-          }
-        );
+      if (heroTextRef.current) {
+        gsap.from(heroTextRef.current.children, {
+          y: 22,
+          opacity: 0,
+          stagger: 0.08,
+          duration: 0.9,
+          ease: "power3.out",
+          clearProps: "transform",
+        });
       }
-
-      // 4. Progressive Scroll Reveal for Fragrance Pyramid
+      if (ritualSectionRef.current) {
+        const curtain = ritualSectionRef.current.querySelector(".pdp-curtain-frame");
+        if (curtain) {
+          gsap.fromTo(
+            curtain,
+            { clipPath: "inset(12% 0% 0% 0%)", opacity: 0.45 },
+            {
+              clipPath: "inset(0% 0% 0% 0%)",
+              opacity: 1,
+              duration: 1.15,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: ritualSectionRef.current,
+                start: "top 82%",
+                once: true,
+              },
+            }
+          );
+        }
+        gsap.from(ritualSectionRef.current.querySelectorAll(".ritual-step"), {
+          y: 26,
+          opacity: 0,
+          stagger: 0.12,
+          duration: 0.85,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: ritualSectionRef.current,
+            start: "top 78%",
+            once: true,
+          },
+        });
+      }
       if (pyramidSectionRef.current) {
-        gsap.fromTo(
-          pyramidSectionRef.current.querySelectorAll(".pyramid-card"),
-          { y: 50, opacity: 0 },
-          {
-            scrollTrigger: {
-              trigger: pyramidSectionRef.current,
-              start: "top 80%",
-            },
-            y: 0,
-            opacity: 1,
-            stagger: 0.2,
-            duration: 1.1,
-            ease: "power2.out",
-          }
-        );
+        gsap.from(pyramidSectionRef.current.querySelectorAll(".pyramid-col"), {
+          y: 28,
+          opacity: 0,
+          stagger: 0.14,
+          duration: 0.85,
+          ease: "power2.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: pyramidSectionRef.current,
+            start: "top 85%",
+            once: true,
+          },
+        });
+        gsap.from(pyramidSectionRef.current.querySelectorAll(".pyramid-timeline-fill"), {
+          scaleX: 0,
+          transformOrigin: locale === "ar" ? "right center" : "left center",
+          stagger: 0.16,
+          duration: 1.0,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: pyramidSectionRef.current,
+            start: "top 80%",
+            once: true,
+          },
+        });
       }
+      if (prevNextRef.current) {
+        gsap.from(prevNextRef.current.querySelectorAll(".prev-next-card"), {
+          y: 20,
+          opacity: 0,
+          stagger: 0.12,
+          duration: 0.75,
+          ease: "power2.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: prevNextRef.current,
+            start: "top 90%",
+            once: true,
+          },
+        });
+      }
+      gsap.from(".pdp-gauge-fill", {
+        scaleX: 0,
+        transformOrigin: locale === "ar" ? "right center" : "left center",
+        duration: 1.0,
+        stagger: 0.12,
+        ease: "power3.out",
+        delay: 0.25,
+      });
     });
 
-    return () => ctx.revert();
-  }, [product?.id]);
+    const refreshId = requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    return () => {
+      cancelAnimationFrame(refreshId);
+      ctx.revert();
+    };
+  }, [product?.id, locale]);
 
   if (!product) {
     if (!isLoaded) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-[#080604] text-[#FAF7F2]">
-          <div className="w-10 h-10 border-2 border-[#DFC68B] border-t-transparent rounded-full animate-spin mb-4" />
-          <p className="font-cinzel text-xs uppercase tracking-luxury text-[#DFC68B]">
-            Chargement de l&apos;atmosphère du flacon...
-          </p>
+        <div className="min-h-screen flex items-center justify-center bg-[#0B0A09] text-[#F4F0E8]">
+          <div className="w-8 h-8 border border-[#C4A46A] border-t-transparent rounded-full animate-spin" />
         </div>
       );
     }
 
     return (
-      <div className="min-h-screen flex flex-col bg-[#0A0B0E] text-[#FAF7F2]">
+      <div className="min-h-screen flex flex-col bg-[#0B0A09] text-[#F4F0E8]">
         <Navbar />
-        <main className="flex-1 flex flex-col items-center justify-center p-6 text-center pt-32 pb-24">
-          <div className="w-16 h-16 rounded-full bg-[#541B28]/20 text-[#DFC68B] flex items-center justify-center mb-4 border border-[#DFC68B]/30">
-            <GoldStarLozenge size={24} className="text-[#DFC68B]" />
-          </div>
-          <h1 className="font-serif text-3xl text-[#DFC68B] mb-2">Flacon Non Référencé</h1>
-          <p className="text-sm text-[#A8989C] max-w-md mb-6">
-            Ce parfum n&apos;est plus disponible dans le catalogue actuel de la Maison Lévania.
+        <main className="flex-1 flex flex-col items-center justify-center p-6 text-center pt-32 pb-24 space-y-5">
+          <h1 className="font-display text-4xl font-normal">Création introuvable</h1>
+          <p className="text-sm text-[#A49B8F] max-w-md">
+            Ce parfum n&apos;est plus disponible dans le catalogue actuel de la maison Lévania.
           </p>
-          <Link
-            href="/shop"
-            className="px-6 py-3 rounded-full bg-[#541B28] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#66182C] transition-all shadow-md"
-          >
-            Découvrir nos créations
+          <Link href="/shop" className="px-8 py-3.5 luxury-btn-primary">
+            Retour à la boutique
           </Link>
         </main>
         <Footer />
@@ -297,40 +308,50 @@ export function ProductDetailClient({
   const activeFormat =
     product.formats.find((f) => f.size === selectedSize) || product.formats[0];
 
-  const waveExpression =
-    (product.waveExpression as any) ||
-    (product.collectionSlug === "soyeuse"
-      ? "soft"
-      : product.collectionSlug === "intense"
-      ? "intense"
-      : "signature");
+  const maxStock = Math.max(1, activeFormat.stock || 99);
+  const effectiveQty = Math.min(quantity, maxStock);
+  const totalPriceTND = activeFormat.priceTND * effectiveQty;
+  const isLowStock = activeFormat.stock > 0 && activeFormat.stock <= 10;
+
+  const isWishlisted = isInWishlist(product.id) || isInWishlist(product.slug);
 
   const rawGallery = [
-    product.images.main,
-    product.images.packaging,
-    ...(Array.isArray(product.images.gallery) ? product.images.gallery : []),
-    product.images.lifestyle,
-    product.images.bottleOnly,
+    mainResolved,
+    product.images?.packaging
+      ? resolveEditorialProductImage(product.images.packaging, {
+          collectionSlug: product.collectionSlug,
+          atmosphere: product.atmosphere,
+          kind: "packaging",
+        })
+      : "",
+    ...(Array.isArray(product.images?.gallery) ? product.images.gallery : []),
   ];
   const galleryImages = rawGallery.filter(
     (img, index, self): img is string => Boolean(img) && self.indexOf(img) === index
   );
+
+  const signatureAccords: Array<{ note: string; layer: "tête" | "cœur" | "fond" }> = [
+    ...((product.topNotes || []).slice(0, 1).map((note) => ({ note, layer: "tête" as const }))),
+    ...((product.heartNotes || []).slice(0, 1).map((note) => ({ note, layer: "cœur" as const }))),
+    ...((product.baseNotes || []).slice(0, 1).map((note) => ({ note, layer: "fond" as const }))),
+  ];
 
   const handleAddToCart = () => {
     addItem({
       productId: product.id,
       productName: product.name,
       productSlug: product.slug,
-      image: product.images.main,
-      formatSize: selectedSize,
+      image: mainResolved,
+      formatSize: activeFormat.size,
       unitPriceTND: activeFormat.priceTND,
-      unitPriceMillimes: activeFormat.priceMillimes,
-      quantity,
+      unitPriceMillimes:
+        activeFormat.priceMillimes || Math.round(activeFormat.priceTND * 1000),
+      quantity: effectiveQty,
     });
     setIsCartOpen(true);
     showToast(
-      "Flacon Ajouté au Panier",
-      `${product.name} (${selectedSize}) a été déposé dans votre panier avec soin.`,
+      "Ajouté au panier",
+      `${product.name} ×${effectiveQty}, ${activeFormat.size} — ${formatTND(totalPriceTND)}`,
       "luxury"
     );
   };
@@ -340,641 +361,906 @@ export function ProductDetailClient({
       productId: product.id,
       productName: product.name,
       productSlug: product.slug,
-      image: product.images.main,
-      formatSize: selectedSize,
+      image: mainResolved,
+      formatSize: activeFormat.size,
       unitPriceTND: activeFormat.priceTND,
-      unitPriceMillimes: activeFormat.priceMillimes,
-      quantity,
+      unitPriceMillimes:
+        activeFormat.priceMillimes || Math.round(activeFormat.priceTND * 1000),
+      quantity: effectiveQty,
     });
     setIsCartOpen(false);
     router.push("/checkout");
   };
 
-  const relatedProducts = getLocalizedProducts(
-    getAllProducts()
-      .filter((p) => p.id !== product.id && p.collectionSlug === product.collectionSlug)
-      .slice(0, 3),
-    locale
-  );
-
-  const getAtmosphereIcon = () => {
-    switch (atmosphere) {
-      case "SAUVAGE":
-        return <Zap className="w-3.5 h-3.5 text-[#38BDF8]" />;
-      case "LUXE":
-        return <Crown className="w-3.5 h-3.5 text-[#DFC68B]" />;
-      case "CLASS":
-        return <Gem className="w-3.5 h-3.5 text-[#E2E8F0]" />;
-      case "FÉMININE & SEXY":
-        return <Heart className="w-3.5 h-3.5 text-[#FB7185]" />;
-      default:
-        return <Sparkles className="w-3.5 h-3.5 text-[#DFC68B]" />;
+  const handleShare = async () => {
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: `LÉVANIA — ${product.name}`,
+          text: `${product.name} — ${product.subtitle}`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("Lien copié", "L'adresse de cette création est prête à partager.", "luxury");
+    } catch {
+      showToast("Lien de la création", shareUrl, "info");
     }
   };
 
+  const relatedProducts = getLocalizedProducts(
+    catalogueList.filter((p) => p.id !== product.id).slice(0, 4),
+    locale
+  );
+
+  const recentlyViewedProducts = getLocalizedProducts(
+    recentSlugs
+      .map((rs) => catalogueList.find((p) => p.slug === rs && p.id !== product.id))
+      .filter((p): p is Product => Boolean(p))
+      .slice(0, 4),
+    locale
+  );
+
+  // Cyclic Prev / Next creation navigation (client-only to keep SSR/CSR deterministic)
+  const localizedAll = getLocalizedProducts(catalogueList, locale);
+  const currentIdx = localizedAll.findIndex(
+    (p) => p.id === product.id || p.slug === product.slug
+  );
+  const prevProduct =
+    localizedAll.length > 1
+      ? localizedAll[
+          currentIdx >= 0
+            ? (currentIdx - 1 + localizedAll.length) % localizedAll.length
+            : localizedAll.length - 1
+        ]
+      : null;
+  const nextProduct =
+    localizedAll.length > 1
+      ? localizedAll[currentIdx >= 0 ? (currentIdx + 1) % localizedAll.length : 0]
+      : null;
+
+  const editorialCopy =
+    locale === "ar"
+      ? {
+          universeTag: `عالم ${atmConfig.name} · 28% خلاصة`,
+          seePyramid: "الهرم العطري",
+          limitedStock: `إصدار محدود (${activeFormat.stock})`,
+          inStock: `متوفر (${activeFormat.stock})`,
+          qtyLabel: "الكمية",
+          ritualEyebrow: "القصة والطقوس",
+          ritualTitle: `كيف ترتدي ${product.name}`,
+          ritualCaption: "الأسطوانة الخضراء · حماية تامة من الضوء",
+          ritualSteps: [
+            { num: "01", title: "نقاط النبض", desc: "رشّ من مسافة 15–20 سم على العنق وخلف الأذنين والمعصمين لتنتشر الموجة مع حرارة البشرة." },
+            { num: "02", title: "لا تفرك أبدًا", desc: "اترك الخلاصة تستقر طبيعيًا على الجلد؛ الاحتكاك يكسر جزيئات المقدمة ويغيّر افتتاحية العطر." },
+            { num: "03", title: "الحفظ في الظل", desc: "أعد قارورتك داخل الأسطوانة الزيتونية المعتمة للحفاظ على نقاء الزيوت وثبات الرائحة." },
+          ],
+          specs: [
+            { label: "التركيز", value: "28% خلاصة نقية" },
+            { label: "التعتيق", value: "90 يومًا" },
+            { label: "العلبة", value: "أسطوانة صلبة مجانية" },
+            { label: "التتبع", value: "شهادة QR باسمك" },
+          ],
+          pyramidDurations: ["0 – 30 دقيقة", "30 دقيقة – 4 ساعات", "4 – 18+ ساعة"],
+          prevLabel: "الإبداع السابق",
+          nextLabel: "الإبداع التالي",
+        }
+      : locale === "en"
+      ? {
+          universeTag: `${atmConfig.name} Universe · 28% Extrait`,
+          seePyramid: "Full pyramid",
+          limitedStock: `Limited stock (${activeFormat.stock})`,
+          inStock: `In stock (${activeFormat.stock})`,
+          qtyLabel: "Quantity",
+          ritualEyebrow: "Story & Ritual",
+          ritualTitle: `How to wear ${product.name}`,
+          ritualCaption: "Olive cylinder · Shielded from daylight",
+          ritualSteps: [
+            { num: "01", title: "Pulse points", desc: "Mist from 15–20 cm onto the neck, collarbone and inner wrists so skin warmth carries the sillage." },
+            { num: "02", title: "Never rub", desc: "Allow the extrait to settle naturally; friction crushes top molecules and dulls the opening accord." },
+            { num: "03", title: "Store in darkness", desc: "Keep the bottle inside its rigid olive cylinder to protect raw essences from light and heat." },
+          ],
+          specs: [
+            { label: "Concentration", value: "28% Pure Extrait" },
+            { label: "Maceration", value: "90 days" },
+            { label: "Vessel", value: "Rigid olive cylinder" },
+            { label: "Traceability", value: "Individual QR seal" },
+          ],
+          pyramidDurations: ["0 – 30 min", "30 min – 4 hrs", "4 – 18+ hrs"],
+          prevLabel: "Previous creation",
+          nextLabel: "Next creation",
+        }
+      : {
+          universeTag: `Univers ${atmConfig.name} · 28% Extrait`,
+          seePyramid: "Voir la pyramide",
+          limitedStock: `Quantité limitée (${activeFormat.stock})`,
+          inStock: `En stock (${activeFormat.stock})`,
+          qtyLabel: "Quantité",
+          ritualEyebrow: "L'Histoire & Le Rituel",
+          ritualTitle: `Comment porter ${product.name}`,
+          ritualCaption: "Écrin cylindrique · Protégé de la lumière",
+          ritualSteps: [
+            { num: "01", title: "Points de pulsation", desc: "Vaporisez à 15–20 cm sur le cou, la nuque et l'intérieur des poignets pour laisser la chaleur du corps diffuser l'onde." },
+            { num: "02", title: "Ne jamais frotter", desc: "Laissez l'extrait se poser naturellement sur la peau : frotter brise les molécules de tête et altère le départ." },
+            { num: "03", title: "Garde à l'abri de la lumière", desc: "Rangez votre flacon dans son cylindre vert olive opaque afin de préserver la finesse des essences." },
+          ],
+          specs: [
+            { label: "Concentration", value: "28% Extrait Pur" },
+            { label: "Macération", value: "90 jours" },
+            { label: "Écrin", value: "Cylindre rigide offert" },
+            { label: "Traçabilité", value: "Certificat QR nominatif" },
+          ],
+          pyramidDurations: ["0 – 30 min", "30 min – 4h", "4h – 18h+"],
+          prevLabel: "Création précédente",
+          nextLabel: "Création suivante",
+        };
+
+  // Architectural sensory gauges derived directly from real product attributes
+  const intensityScore =
+    product.intensity === "Monumental"
+      ? 96
+      : product.intensity === "Intense"
+      ? 82
+      : product.intensity === "Balanced"
+      ? 64
+      : 46;
+  const longevityScore =
+    product.collectionSlug === "intense" || product.intensity === "Monumental"
+      ? 94
+      : product.collectionSlug === "signature"
+      ? 84
+      : 72;
+  const sillageScore =
+    product.atmosphere === "SAUVAGE" || product.atmosphere === "FÉMININE & SEXY"
+      ? 88
+      : product.atmosphere === "LUXE"
+      ? 80
+      : 66;
+
   return (
     <div
-      ref={pageContainerRef}
-      className="min-h-screen flex flex-col text-[#FAF7F2] relative selection:bg-[#541B28] selection:text-[#FAF7F2] overflow-x-hidden"
+      className="min-h-screen flex flex-col text-[#F4F0E8] relative overflow-x-hidden"
       style={{ backgroundColor: atmConfig.palette.background }}
     >
-      {/* 1. CINEMATIC FULL-VIEWPORT VIDEO BACKGROUND */}
-      <div className="fixed inset-0 w-full h-full pointer-events-none z-0">
-        <CinematicAtmosphereBackground
-          atmosphere={atmosphere}
-          videoUrl={product.videoUrl}
-          videoConfig={product.videoConfig}
-          posterImage={product.images.main}
-          productName={product.name}
-        />
-      </div>
+      {/* Atmospheric Backdrop (Custom video OR bespoke shader over campaign photo) */}
+      <CinematicAtmosphereBackground
+        atmosphere={atmosphere}
+        videoUrl={product.videoUrl}
+        videoConfig={product.videoConfig}
+        posterImage={mainResolved}
+        productName={product.name}
+      />
 
       <Navbar />
 
-      <main className="flex-1 pt-32 sm:pt-40 pb-28 sm:pb-36 relative z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Breadcrumbs & Active Atmospheric Pill */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 sm:mb-12">
-            <nav className="font-cinzel text-[11px] tracking-luxury text-white/70 flex items-center gap-2 uppercase font-medium">
-              <Link href="/" className="hover:text-white transition-colors">
+      <main className="flex-1 pt-36 sm:pt-44 pb-28 relative z-10">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+          {/* Quiet Breadcrumb & Atmosphere Label */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-8 mb-10 border-b border-[rgba(244,240,232,0.12)] text-xs text-[#B8AFA2]">
+            <nav aria-label="Fil d'Ariane" className="flex items-center gap-2.5">
+              <Link href="/" className="hover:text-[#F4F0E8] transition-colors">
                 {t("nav.home", "Accueil")}
               </Link>
-              <span>/</span>
-              <Link href="/shop" className="hover:text-white transition-colors">
+              <span className="opacity-40">/</span>
+              <Link href="/shop" className="hover:text-[#F4F0E8] transition-colors">
                 {t("nav.shop", "Boutique")}
               </Link>
-              <span>/</span>
-              <span className="text-white font-bold" style={{ color: atmConfig.palette.primary }}>
-                {product.name}
-              </span>
+              <span className="opacity-40">/</span>
+              <span className="text-[#F4F0E8]">{product.name}</span>
             </nav>
 
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/60 border border-white/20 backdrop-blur-md shadow-lg self-start sm:self-auto">
-              {getAtmosphereIcon()}
-              <span className="font-cinzel text-[10px] tracking-luxury uppercase font-bold text-white/90">
-                Atmosphère :{" "}
-                <span style={{ color: atmConfig.palette.primary }}>{atmConfig.name}</span>
-              </span>
-            </div>
+            <span style={{ color: atmConfig.palette.primary }} className="tracking-[0.12em]">
+              Univers {atmConfig.name}
+            </span>
           </div>
 
-          {/* HERO GRID: Bottle Left, Luxury Details Right */}
-          <div
-            ref={heroSectionRef}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 mb-20 sm:mb-28 items-start"
-          >
-            {/* Left: Product Images Gallery with GSAP 3D entrance */}
+          {/* Main Product Split */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 mb-28 items-start">
+            {/* Left: Visual Stage (Photo / 3D Switchable) */}
             <div ref={bottleWrapperRef} className="lg:col-span-7 space-y-4">
               <div
-                className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-black/40 backdrop-blur-md border shadow-2xl transition-all"
+                className="group/stage relative aspect-[4/5] sm:aspect-[5/5] lg:aspect-[4/4] overflow-hidden bg-black/45 border backdrop-blur-sm rounded-[2px]"
                 style={{ borderColor: atmConfig.palette.border }}
               >
-                <Image
-                  src={selectedImage}
-                  alt={product.name}
-                  fill
-                  priority
-                  unoptimized={selectedImage.startsWith("data:")}
-                  className="object-cover"
+                {/* Architectural Brass Viewfinder Corner Brackets */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 left-3 z-20 w-4 h-4 border-t border-l transition-opacity duration-500 opacity-70 group-hover/stage:opacity-100"
+                  style={{ borderColor: atmConfig.palette.primary }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 right-3 z-20 w-4 h-4 border-t border-r transition-opacity duration-500 opacity-70 group-hover/stage:opacity-100"
+                  style={{ borderColor: atmConfig.palette.primary }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-3 left-3 z-20 w-4 h-4 border-b border-l transition-opacity duration-500 opacity-70 group-hover/stage:opacity-100"
+                  style={{ borderColor: atmConfig.palette.primary }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-3 right-3 z-20 w-4 h-4 border-b border-r transition-opacity duration-500 opacity-70 group-hover/stage:opacity-100"
+                  style={{ borderColor: atmConfig.palette.primary }}
+                />
 
-                {/* Collection & Atmosphere pill */}
-                <div className="absolute top-5 left-5 flex items-center gap-2">
-                  <span className="font-cinzel text-[10px] uppercase tracking-luxury font-bold px-3.5 py-1.5 rounded-full bg-black/75 border border-white/20 text-white shadow-md backdrop-blur-md">
-                    {product.collection}
-                  </span>
+                {/* Top-Left Quiet Atmosphere Pill */}
+                <div className="pointer-events-none absolute top-5 left-5 z-20 hidden sm:inline-flex items-center gap-2 px-3 py-1.5 bg-[#0B0A09]/70 backdrop-blur-md border border-[rgba(244,240,232,0.16)] text-[10px] uppercase tracking-[0.16em] text-[#F4F0E8]">
                   <span
-                    className="font-cinzel text-[9px] uppercase tracking-luxury font-bold px-3 py-1 rounded-full text-black shadow-md backdrop-blur-md"
+                    className="w-1.5 h-1.5 rounded-full"
                     style={{ backgroundColor: atmConfig.palette.primary }}
-                  >
-                    {atmosphere}
-                  </span>
+                  />
+                  <span>{editorialCopy.universeTag}</span>
                 </div>
 
-                {/* Interactive Studio 360 & HD Loupe Trigger */}
-                <div className="absolute bottom-5 left-5 z-20">
+                {stageMode === "3d" ? (
+                  <div
+                    key="stage-3d"
+                    className="w-full h-full animate-in fade-in duration-500"
+                  >
+                    <PerfumeBottle3D
+                      name={product.name}
+                      subtitle={product.subtitle}
+                      volume={activeFormat.size}
+                      atmosphere={atmosphere}
+                      collectionSlug={product.collectionSlug}
+                      interactive={true}
+                      labelVariant="ivory"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    key={selectedImage || mainResolved}
+                    className="relative w-full h-full animate-in fade-in zoom-in-[1.02] duration-500"
+                  >
+                    <Image
+                      src={selectedImage || mainResolved}
+                      alt={product.name}
+                      fill
+                      priority
+                      unoptimized={(selectedImage || mainResolved).startsWith("data:")}
+                      sizes="(max-width: 1024px) 100vw, 58vw"
+                      className="object-cover"
+                    />
+                  </div>
+                )}
+
+                {/* Minimal Mode Toggle & Loupe Trigger */}
+                <div className="absolute bottom-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center bg-[#0B0A09]/80 border border-[rgba(244,240,232,0.18)] backdrop-blur-md">
+                    <button
+                      type="button"
+                      onClick={() => setStageMode("photo")}
+                      className={cn(
+                        "px-3.5 py-2 text-xs flex items-center gap-1.5 transition-colors cursor-pointer",
+                        stageMode === "photo"
+                          ? "bg-[#F4F0E8] text-[#0B0A09] font-medium"
+                          : "text-[#B8AFA2] hover:text-[#F4F0E8]"
+                      )}
+                    >
+                      <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>Photo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStageMode("3d")}
+                      className={cn(
+                        "px-3.5 py-2 text-xs flex items-center gap-1.5 transition-colors cursor-pointer",
+                        stageMode === "3d"
+                          ? "bg-[#F4F0E8] text-[#0B0A09] font-medium"
+                          : "text-[#B8AFA2] hover:text-[#F4F0E8]"
+                      )}
+                    >
+                      <Box className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>Flacon 3D</span>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setIsViewerOpen(true)}
-                    className="px-3.5 py-1.5 rounded-full bg-black/75 hover:bg-black border border-white/20 hover:border-[#DFC68B] text-white text-[10px] font-cinzel font-bold uppercase tracking-luxury flex items-center gap-1.5 backdrop-blur-md transition-all shadow-md cursor-pointer hover:scale-105"
+                    className="px-3.5 py-2 bg-[#0B0A09]/80 border border-[rgba(244,240,232,0.18)] hover:border-[#C4A46A] text-[#F4F0E8] text-xs flex items-center gap-1.5 backdrop-blur-md transition-colors cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#DFC68B]" />
-                    <span>Studio 360° & Loupe</span>
+                    <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span className="hidden sm:inline">Loupe HD</span>
                   </button>
                 </div>
-
-                {/* Interactive Atomizer Vaporizer Action */}
-                <div className="absolute bottom-5 right-5 z-20">
-                  <AtomizerSpray productName={product.name} />
-                </div>
               </div>
 
-              {/* Thumbnails */}
-              <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
-                {galleryImages.map((img, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setSelectedImage(img)}
-                    className={cn(
-                      "relative w-20 h-24 rounded-2xl overflow-hidden border transition-all cursor-pointer bg-black/40 backdrop-blur-md shrink-0 shadow-sm",
-                      selectedImage === img
-                        ? "scale-105 ring-2"
-                        : "opacity-70 hover:opacity-100 border-white/15"
-                    )}
-                    style={{
-                      borderColor: selectedImage === img ? atmConfig.palette.primary : undefined,
-                      boxShadow:
-                        selectedImage === img ? `0 0 15px ${atmConfig.palette.glow}` : undefined,
-                    }}
-                  >
-                    <Image
-                      src={img}
-                      alt={`Aperçu ${i + 1}`}
-                      fill
-                      unoptimized={img.startsWith("data:")}
-                      className="object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Right: Product Details & Purchase Controls */}
-            <div ref={heroTextRef} className="lg:col-span-5 space-y-6">
-              <div>
-                <span
-                  className="font-cinzel text-[11px] uppercase tracking-grand font-bold block mb-1"
-                  style={{ color: atmConfig.palette.primary }}
-                >
-                  {product.subtitle}
-                </span>
-                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light text-white leading-tight">
-                  {product.name}
-                </h1>
-                <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 shadow-xs mt-3">
-                  <GoldStarLozenge size={12} className="text-[#DFC68B]" />
-                  <span className="font-cinzel text-[10px] tracking-wider uppercase text-white/90 font-bold">
-                    {t("product.certified_badge", "Haute Parfumerie Artisanale • Flacon Scellé & Traçable")}
-                  </span>
-                </div>
-              </div>
-
-              {/* Price & Stock Card */}
-              <div
-                ref={pricingCardRef}
-                className="p-5 rounded-2xl bg-black/55 backdrop-blur-xl border shadow-xl flex items-center justify-between"
-                style={{ borderColor: atmConfig.palette.border }}
-              >
-                <div>
-                  <span className="font-cinzel text-[10px] tracking-luxury uppercase text-white/60 block">
-                    {t("product.price_label", "Prix Flacon")}
-                  </span>
-                  <span
-                    className="font-serif text-2xl sm:text-3xl font-medium block mt-0.5"
-                    style={{ color: atmConfig.palette.primary }}
-                  >
-                    {formatTND(activeFormat.priceTND)}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="font-cinzel text-xs text-emerald-400 flex items-center gap-1.5 font-bold uppercase tracking-luxury">
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    {t("product.in_stock", "En stock")} ({activeFormat.stock}{" "}
-                    {t("product.available", "disponibles")})
-                  </span>
-                  <span className="font-mono text-[10px] text-white/60 mt-0.5 block">
-                    SKU: {activeFormat.sku}
-                  </span>
-                </div>
-              </div>
-
-              {/* Description */}
-              <p className="text-sm text-white/80 leading-relaxed font-light">
-                {product.description}
-              </p>
-
-              {/* Format Selection (50ml / 100ml) */}
-              <div className="space-y-2.5">
-                <span
-                  className="font-cinzel text-xs uppercase tracking-luxury font-bold block"
-                  style={{ color: atmConfig.palette.primary }}
-                >
-                  {t("product.size_label", "Contenance du Flacon")}
-                </span>
-                <div className="grid grid-cols-2 gap-3.5">
-                  {product.formats.map((fmt) => (
+              {/* Thumbnail Strip */}
+              {galleryImages.length > 1 && (
+                <div className="flex gap-3 overflow-x-auto no-scrollbar">
+                  {galleryImages.map((img, i) => (
                     <button
-                      key={fmt.size}
-                      onClick={() => setSelectedSize(fmt.size)}
-                      className={cn(
-                        "p-4 rounded-2xl border text-center transition-all cursor-pointer backdrop-blur-md",
-                        selectedSize === fmt.size
-                          ? "bg-white/15 text-white shadow-lg ring-1"
-                          : "bg-black/35 border-white/15 text-white/70 hover:border-white/40 hover:bg-black/50"
-                      )}
-                      style={{
-                        borderColor: selectedSize === fmt.size ? atmConfig.palette.primary : undefined,
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        setStageMode("photo");
+                        setSelectedImage(img);
                       }}
+                      className={cn(
+                        "relative w-20 h-24 overflow-hidden border transition-all duration-300 shrink-0 cursor-pointer bg-black/40",
+                        stageMode === "photo" && selectedImage === img
+                          ? "border-[#C4A46A] opacity-100 scale-[1.02]"
+                          : "border-[rgba(244,240,232,0.14)] opacity-60 hover:opacity-100"
+                      )}
                     >
-                      <span className="font-cinzel text-sm font-bold tracking-luxury block">
-                        {fmt.size}
-                      </span>
-                      <span
-                        className="font-serif text-sm font-bold mt-1 block"
-                        style={{ color: atmConfig.palette.primary }}
-                      >
-                        {formatTND(fmt.priceTND)}
-                      </span>
+                      <Image
+                        src={img}
+                        alt={`${product.name} — vue ${i + 1}`}
+                        fill
+                        unoptimized={img.startsWith("data:")}
+                        className="object-cover"
+                      />
                     </button>
                   ))}
                 </div>
+              )}
+
+              {/* Quiet Atmosphere Palette Signature Line */}
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#A49B8F]">
+                <span className="italic font-display text-sm text-[#CBC3B6]">
+                  “{atmConfig.tagline}”
+                </span>
+                <span className="inline-flex items-center gap-2 tracking-[0.12em] uppercase">
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: atmConfig.palette.primary }}
+                  />
+                  <span>{atmConfig.palette.name}</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Right: Editorial Details & Purchase Panel */}
+            <div ref={heroTextRef} className="lg:col-span-5 space-y-7 lg:sticky lg:top-28">
+              <div className="space-y-3">
+                <p
+                  className="text-xs tracking-[0.14em]"
+                  style={{ color: atmConfig.palette.primary }}
+                >
+                  {product.collection} — {t("family." + (product.fragranceFamily || "").toLowerCase(), product.fragranceFamily)}
+                </p>
+                <h1 className="font-display text-4xl sm:text-6xl font-normal text-[#F4F0E8] leading-[1.02]">
+                  {product.name}
+                </h1>
+                <p className="font-display italic text-xl text-[#CBC3B6]">
+                  {product.subtitle}
+                </p>
+
+                {/* Interactive Signature Accords Quick-Strip */}
+                {signatureAccords.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
+                    {signatureAccords.map(({ note, layer }) => (
+                      <button
+                        key={`${layer}-${note}`}
+                        type="button"
+                        onClick={() => {
+                          setSelectedNote(note);
+                          setSelectedLayer(layer);
+                        }}
+                        className="inline-flex items-center gap-2 px-3 py-1.5 border border-[rgba(244,240,232,0.18)] hover:border-[#C4A46A] bg-black/25 backdrop-blur-sm text-[11px] text-[#E6DFD3] hover:text-[#DEC694] transition-colors cursor-pointer"
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: atmConfig.palette.primary }}
+                        />
+                        <span>{note}</span>
+                      </button>
+                    ))}
+                    <a
+                      href="#pyramide"
+                      className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] text-[#A49B8F] hover:text-[#DEC694] transition-colors"
+                    >
+                      <span>{editorialCopy.seePyramid}</span>
+                      <ArrowDown className="w-3 h-3" strokeWidth={1.5} />
+                    </a>
+                  </div>
+                )}
               </div>
 
-              {/* CTAs: Add to cart & Buy Now */}
-              <div className="space-y-3 pt-2">
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <button
-                    onClick={handleAddToCart}
-                    className="w-full sm:flex-1 py-4 px-4 sm:px-6 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-cinzel text-xs font-bold uppercase tracking-wider border border-white/20 backdrop-blur-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.02] shadow-lg"
+              <p className="text-[15px] text-[#CBC3B6] leading-[1.75] font-light">
+                {product.description}
+              </p>
+
+              {/* Price & Stock Hairline */}
+              <div className="py-5 border-y border-[rgba(244,240,232,0.14)] flex items-baseline justify-between gap-4">
+                <div className="flex items-baseline gap-3">
+                  <span
+                    className="font-display text-4xl tabular-nums font-normal"
+                    style={{ color: atmConfig.palette.accent }}
                   >
-                    <ShoppingBag className="w-4 h-4 text-[#DFC68B]" />
-                    <span>{t("nav.cart", "Ajouter au Panier")}</span>
-                  </button>
+                    {formatTND(totalPriceTND)}
+                  </span>
+                  {effectiveQty > 1 && (
+                    <span className="text-xs text-[#A49B8F] tabular-nums">
+                      ({formatTND(activeFormat.priceTND)} × {effectiveQty})
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs text-[#A49B8F] flex items-center gap-1.5">
+                  <Check
+                    className={cn(
+                      "w-3.5 h-3.5",
+                      isLowStock ? "text-amber-400" : "text-emerald-400"
+                    )}
+                  />
+                  <span>
+                    {isLowStock ? editorialCopy.limitedStock : editorialCopy.inStock}
+                  </span>
+                </span>
+              </div>
+
+              {/* Format Switcher */}
+              <div className="space-y-3">
+                <p className="text-xs text-[#A49B8F]">Contenance</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {product.formats.map((fmt) => {
+                    const isSelected = selectedSize === fmt.size;
+                    return (
+                      <button
+                        key={fmt.size}
+                        type="button"
+                        onClick={() => setSelectedSize(fmt.size)}
+                        className={cn(
+                          "relative py-4 px-5 border text-left rtl:text-right transition-all duration-300 cursor-pointer",
+                          isSelected
+                            ? "bg-[rgba(244,240,232,0.08)] border-[#C4A46A] text-[#F4F0E8]"
+                            : "bg-black/30 border-[rgba(244,240,232,0.16)] text-[#A49B8F] hover:border-[rgba(244,240,232,0.4)] hover:text-[#F4F0E8]"
+                        )}
+                      >
+                        {isSelected && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-2 right-2 rtl:right-auto rtl:left-2 w-1.5 h-1.5 rounded-full"
+                            style={{ backgroundColor: atmConfig.palette.primary }}
+                          />
+                        )}
+                        <span className="block text-sm font-medium">{fmt.size}</span>
+                        <span className="block text-xs mt-1 tabular-nums opacity-80">
+                          {formatTND(fmt.priceTND)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Quantity Stepper & CTAs */}
+              <div className="space-y-3 pt-1">
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  className="w-full py-4 px-6 text-[#0B0A09] font-medium text-sm tracking-[0.05em] flex items-center justify-center gap-2.5 transition-all hover:brightness-110 cursor-pointer rounded-[2px]"
+                  style={{ backgroundColor: atmConfig.palette.primary }}
+                >
+                  <span>{t("product.buy_now", "Acheter maintenant")}</span>
+                  <ArrowRight className="w-4 h-4 rtl:rotate-180" strokeWidth={1.5} />
+                </button>
+
+                <div className="flex items-stretch gap-3">
+                  {/* Minimal Architectural Quantity Stepper */}
+                  <div
+                    role="group"
+                    aria-label={editorialCopy.qtyLabel}
+                    className="inline-flex items-center border border-[rgba(244,240,232,0.24)] bg-black/30 shrink-0 rounded-[2px]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      disabled={effectiveQty <= 1}
+                      aria-label="Diminuer la quantité"
+                      className="px-3.5 py-4 text-[#CBC3B6] hover:text-[#F4F0E8] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <Minus className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    </button>
+                    <span
+                      aria-live="polite"
+                      className="w-8 text-center text-sm tabular-nums text-[#F4F0E8]"
+                    >
+                      {effectiveQty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                      disabled={effectiveQty >= maxStock}
+                      aria-label="Augmenter la quantité"
+                      className="px-3.5 py-4 text-[#CBC3B6] hover:text-[#F4F0E8] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    </button>
+                  </div>
 
                   <button
-                    onClick={handleBuyNow}
-                    className="w-full sm:flex-1 py-4 px-4 sm:px-6 rounded-2xl text-black font-cinzel text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.02] shadow-2xl"
-                    style={{
-                      backgroundColor: atmConfig.palette.primary,
-                      boxShadow: `0 0 25px ${atmConfig.palette.glow}`,
-                    }}
+                    type="button"
+                    onClick={handleAddToCart}
+                    className="flex-1 py-4 px-5 border border-[rgba(244,240,232,0.3)] hover:border-[#C4A46A] text-[#F4F0E8] font-medium text-sm tracking-[0.05em] flex items-center justify-center gap-2.5 transition-colors cursor-pointer rounded-[2px]"
                   >
-                    <span>{t("product.buy_now", "Acheter Immédiatement")}</span>
-                    <ArrowRight className="w-4 h-4 text-black rtl:rotate-180" />
+                    <ShoppingBag className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                    <span className="truncate">{t("nav.cart", "Ajouter au panier")}</span>
                   </button>
                 </div>
 
-                {/* Secondary Actions: Wishlist & Share */}
-                <div className="flex items-center gap-3 pt-1">
+                <div className="flex items-center justify-between pt-2 text-xs text-[#B8AFA2]">
                   <button
                     type="button"
                     onClick={() => toggleWishlist(product.id, product.name)}
-                    className={cn(
-                      "flex-1 py-3 px-4 rounded-2xl border text-xs font-cinzel uppercase tracking-luxury font-bold flex items-center justify-center gap-2 backdrop-blur-md transition-all cursor-pointer shadow-sm hover:scale-[1.01]",
-                      isWishlisted
-                        ? "bg-rose-500/20 border-rose-500/50 text-rose-200"
-                        : "bg-black/40 border-white/15 text-white/80 hover:bg-black/60 hover:text-white"
-                    )}
+                    className="inline-flex items-center gap-2 hover:text-[#F4F0E8] transition-colors cursor-pointer"
                   >
-                    <Heart className={cn("w-4 h-4", isWishlisted && "fill-current text-rose-500")} />
-                    <span>{isWishlisted ? "Dans vos Favoris" : "Ajouter aux Favoris"}</span>
+                    <Heart
+                      className={cn(
+                        "w-4 h-4",
+                        isWishlisted && "fill-current text-rose-400"
+                      )}
+                      strokeWidth={1.5}
+                    />
+                    <span>{isWishlisted ? "Enregistré dans vos favoris" : "Ajouter aux favoris"}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="py-3 px-5 rounded-2xl bg-black/40 hover:bg-black/60 border border-white/15 text-white/80 hover:text-white text-xs font-cinzel uppercase tracking-luxury font-bold flex items-center justify-center gap-2 backdrop-blur-md transition-all cursor-pointer shadow-sm hover:scale-[1.01]"
-                    title="Partager ce flacon"
+                    className="inline-flex items-center gap-2 hover:text-[#F4F0E8] transition-colors cursor-pointer"
                   >
-                    <Share2 className="w-4 h-4 text-[#DFC68B]" />
+                    <Share2 className="w-4 h-4" strokeWidth={1.5} />
                     <span>Partager</span>
                   </button>
                 </div>
               </div>
 
-              {/* Trust Badges */}
-              <div
-                className="p-4 rounded-2xl bg-black/55 backdrop-blur-xl border space-y-2.5 text-xs text-white/80 shadow-lg"
-                style={{ borderColor: atmConfig.palette.border }}
-              >
-                <div className="flex items-center gap-2 text-white/90">
-                  <Truck className="w-4 h-4 shrink-0 text-[#DFC68B]" />
-                  <span>
-                    {t(
-                      "product.free_delivery_notice",
-                      "Livraison express en Tunisie sous 24h • 48h (Offerte dès 200 TND)"
-                    )}
-                  </span>
-                </div>
+              {/* Architectural Olfactory Gauges */}
+              <div className="pt-6 border-t border-[rgba(244,240,232,0.12)] space-y-3.5">
+                {[
+                  { label: "Intensité", value: intensityScore, detail: product.intensity || "Intense" },
+                  { label: "Tenue estimée", value: longevityScore, detail: longevityScore >= 90 ? "18h+" : longevityScore >= 80 ? "14h+" : "10h+" },
+                  { label: "Sillage", value: sillageScore, detail: sillageScore >= 85 ? "Puissant" : sillageScore >= 75 ? "Affirmé" : "Raffiné" },
+                ].map((metric) => (
+                  <div key={metric.label} className="space-y-1.5">
+                    <div className="flex items-baseline justify-between text-[11px]">
+                      <span className="uppercase tracking-[0.14em] text-[#A49B8F]">
+                        {metric.label}
+                      </span>
+                      <span className="text-[#DEC694]">{metric.detail}</span>
+                    </div>
+                    <div className="w-full h-[1.5px] bg-[rgba(244,240,232,0.14)] overflow-hidden">
+                      <div
+                        className="pdp-gauge-fill h-full will-change-transform"
+                        style={{
+                          width: `${metric.value}%`,
+                          backgroundColor: atmConfig.palette.primary,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
 
-                {/* Interactive Certificate Trigger */}
+              {/* Minimal Reassurance & QR */}
+              <div className="pt-6 border-t border-[rgba(244,240,232,0.12)] space-y-3 text-xs text-[#B8AFA2]">
+                <div className="flex items-center gap-2.5">
+                  <Truck className="w-4 h-4 text-[#C4A46A] shrink-0" strokeWidth={1.5} />
+                  <span>Livraison express 24–48h en Tunisie (offerte dès 200 TND)</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setIsCertOpen(true)}
-                  className="w-full flex items-center justify-between text-left rtl:text-right p-1.5 -mx-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer group"
+                  className="flex items-center gap-2.5 hover:text-[#F4F0E8] transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-2 text-white/90">
-                    <QrCode className="w-4 h-4 text-[#DFC68B] shrink-0" />
-                    <span>
-                      {t(
-                        "product.certified_notice",
-                        "Flacon certifié avec QR Code de traçabilité officiel Lévania"
-                      )}
-                    </span>
-                  </div>
-                  <span
-                    className="text-[11px] font-bold underline underline-offset-2 shrink-0"
-                    style={{ color: atmConfig.palette.primary }}
-                  >
-                    {t("product.consult", "Consulter")}
+                  <QrCode className="w-4 h-4 text-[#C4A46A] shrink-0" strokeWidth={1.5} />
+                  <span className="underline underline-offset-4">
+                    Consulter le certificat d&apos;authenticité QR
                   </span>
                 </button>
-
-                <div className="flex items-center gap-2.5 text-white/90">
-                  <GoldStarLozenge size={13} className="text-[#DFC68B] shrink-0" />
-                  <span>
-                    {t("product.luck_points_prefix", "Rapporte")} +
-                    {Math.floor(activeFormat.priceTND / 10)}{" "}
-                    {t("product.luck_points_suffix", "Luck pour la Roue du Destin")}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 2. ATMOSPHERE CINEMATIC SHOWCASE BANNER */}
-          <div
-            ref={atmosphereSectionRef}
-            className="rounded-3xl p-6 sm:p-10 mb-16 shadow-2xl relative overflow-hidden backdrop-blur-xl border"
-            style={{
-              backgroundColor: atmConfig.palette.cardBg,
-              borderColor: atmConfig.palette.border,
-            }}
-          >
-            <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-              <div className="space-y-2 max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/60 border border-white/15">
-                  <Film className="w-3.5 h-3.5 text-[#DFC68B]" />
-                  <span className="font-cinzel text-[10px] tracking-luxury uppercase font-bold text-white">
-                    Univers Cinématographique • {atmConfig.name}
-                  </span>
-                </div>
-                <h3 className="font-serif text-2xl sm:text-3xl text-white font-light">
-                  {atmConfig.tagline}
-                </h3>
-                <p className="text-xs sm:text-sm text-white/80 leading-relaxed font-light">
-                  {atmConfig.description}
+                <p className="text-[11px] text-[#A49B8F]">
+                  Crédite +{Math.floor(totalPriceTND / 10)} Luck sur La Roue du Destin.
                 </p>
-                <div className="pt-2 flex flex-wrap gap-2 text-[10px]">
-                  {atmConfig.keywords.map((kw, i) => (
-                    <span
-                      key={i}
-                      className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white/80 uppercase font-mono"
-                    >
-                      #{kw}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="shrink-0 p-4 rounded-2xl bg-black/40 border border-white/15 text-center space-y-1">
-                <span className="font-cinzel text-[10px] uppercase text-white/60 block">
-                  Identité Visuelle
-                </span>
-                <span
-                  className="font-serif text-lg font-bold block"
-                  style={{ color: atmConfig.palette.primary }}
-                >
-                  {atmConfig.palette.name}
-                </span>
-                <span className="text-[10px] text-white/60 font-mono block">
-                  Expérience Immersive 4K
-                </span>
               </div>
             </div>
           </div>
 
-          {/* 3. WAVE OLFACTORY DIFFUSION SECTION */}
-          <div
-            className="rounded-3xl p-6 sm:p-8 mb-16 shadow-xl relative overflow-hidden backdrop-blur-xl border"
-            style={{
-              backgroundColor: atmConfig.palette.cardBg,
-              borderColor: atmConfig.palette.border,
-            }}
+          {/* Editorial Split Chapter — Story, Ritual & Signature Specs */}
+          <section
+            ref={ritualSectionRef}
+            className="py-20 border-t border-[rgba(244,240,232,0.14)] mb-4"
           >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-white/15">
-              <div className="flex items-center gap-3">
-                <WaveMonogram
-                  size="sm"
-                  variant={waveExpression === "soft" ? "burgundy" : "gold"}
-                  withSeal
-                />
-                <div>
-                  <span
-                    className="text-[10px] uppercase tracking-widest font-bold block"
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+              <div className="lg:col-span-5">
+                <div className="pdp-curtain-frame relative aspect-[4/5] overflow-hidden border border-[rgba(244,240,232,0.14)] bg-black/45 rounded-[2px]">
+                  <Image
+                    src={packagingResolved}
+                    alt={`${product.name} — ${editorialCopy.ritualCaption}`}
+                    fill
+                    unoptimized={packagingResolved.startsWith("data:")}
+                    sizes="(max-width: 1024px) 100vw, 40vw"
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B0A09]/70 via-transparent to-transparent pointer-events-none" />
+                  <span className="absolute bottom-4 left-4 right-4 text-[10px] uppercase tracking-[0.18em] text-[#F4F0E8]/90">
+                    {editorialCopy.ritualCaption}
+                  </span>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 space-y-10">
+                <div className="space-y-3">
+                  <p
+                    className="text-xs tracking-[0.16em] uppercase"
                     style={{ color: atmConfig.palette.primary }}
                   >
-                    {t("product.wave_signature_title", "Signature Ondulatoire du Flacon")}
-                  </span>
-                  <h3 className="font-serif text-xl sm:text-2xl text-white font-semibold">
-                    {waveExpression === "soft"
-                      ? t("product.wave_soyeuse_full", "Onde Soyeuse Diaphane • Voile Intime")
-                      : waveExpression === "intense"
-                      ? t("product.wave_sombre_full", "Onde Sombre & Boisée • Sillage Monumental")
-                      : t("product.wave_signature_full", "Vague Signature • Noblesse Méditerranéenne")}
-                  </h3>
+                    {editorialCopy.ritualEyebrow}
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-5xl font-normal text-[#F4F0E8] leading-[1.06]">
+                    {editorialCopy.ritualTitle}
+                  </h2>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-white font-bold shadow-sm">
-                  {t("product.diffusion_spec", "Diffusion 14h • Rayonnement 2.5m")}
-                </span>
+                {/* 3-Step Hairline Ritual */}
+                <div className="divide-y divide-[rgba(244,240,232,0.12)] border-y border-[rgba(244,240,232,0.12)]">
+                  {editorialCopy.ritualSteps.map((step) => (
+                    <div
+                      key={step.num}
+                      className="ritual-step py-6 grid grid-cols-12 gap-4 items-baseline"
+                    >
+                      <span
+                        className="col-span-2 sm:col-span-1 font-display text-xl tabular-nums"
+                        style={{ color: atmConfig.palette.primary }}
+                      >
+                        {step.num}
+                      </span>
+                      <div className="col-span-10 sm:col-span-11 space-y-1.5">
+                        <h3 className="font-display text-2xl font-normal text-[#F4F0E8]">
+                          {step.title}
+                        </h3>
+                        <p className="text-sm text-[#B8AFA2] leading-[1.7] font-light max-w-xl">
+                          {step.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Signature Specifications Strip */}
+                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-2">
+                  {editorialCopy.specs.map((spec) => (
+                    <div key={spec.label} className="ritual-step space-y-1">
+                      <dt className="text-[10px] uppercase tracking-[0.16em] text-[#A49B8F]">
+                        {spec.label}
+                      </dt>
+                      <dd className="font-display text-lg text-[#F4F0E8] font-normal">
+                        {spec.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             </div>
+          </section>
 
-            {/* Interactive Wave Canvas for this fragrance */}
-            <div className="h-32 sm:h-44 rounded-2xl overflow-hidden bg-black/40 border border-white/10 relative">
-              <WaveCanvas
-                expression={waveExpression}
-                interactive={true}
-                height="100%"
-                className="w-full h-full"
-              />
-              <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-auto pointer-events-none">
-                <span className="inline-block max-w-full text-[9px] uppercase tracking-widest text-white/80 font-mono bg-black/70 px-2.5 py-1 rounded-full backdrop-blur-sm border border-white/20 shadow-sm leading-relaxed">
-                  <span className="sm:hidden">
-                    {t("pavilion.tap_diffuse_mobile", "~ Touchez pour diffuser")}
-                  </span>
-                  <span className="hidden sm:inline">
-                    {t(
-                      "pavilion.tap_diffuse_desktop",
-                      "~ Touchez ou survolez pour diffuser l'onde olfactive"
-                    )}
-                  </span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* 4. FRAGRANCE PYRAMID SECTION */}
-          <div
+          {/* Interactive Olfactory Pyramid */}
+          <section
+            id="pyramide"
             ref={pyramidSectionRef}
-            className="rounded-3xl p-8 sm:p-12 mb-20 shadow-2xl backdrop-blur-xl border"
-            style={{
-              backgroundColor: atmConfig.palette.cardBg,
-              borderColor: atmConfig.palette.border,
-            }}
+            className="scroll-mt-28 py-20 border-t border-[rgba(244,240,232,0.14)] mb-20"
           >
-            <div className="text-center max-w-xl mx-auto mb-8">
-              <span
-                className="text-[10px] uppercase tracking-[0.25em] font-bold block mb-1"
-                style={{ color: atmConfig.palette.primary }}
-              >
-                {t("product.harmonic_arch", "Architecture Harmonique")}
-              </span>
-              <h3 className="font-serif text-2xl sm:text-3xl text-white font-light">
-                {t("product.interactive_pyramid", "La Pyramide Olfactive")}
-              </h3>
-              <p className="text-xs text-white/70 mt-2">
-                {t(
-                  "product.click_note",
-                  "Touchez ou cliquez sur une note pour révéler son terroir d'origine, sa méthode de distillation et son rayonnement."
-                )}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+              <div className="space-y-2">
+                <p className="text-xs tracking-[0.14em]" style={{ color: atmConfig.palette.primary }}>
+                  Pyramide olfactive
+                </p>
+                <h2 className="font-display text-3xl sm:text-5xl font-normal text-[#F4F0E8]">
+                  Les accords de {product.name}
+                </h2>
+              </div>
+              <p className="text-xs text-[#A49B8F]">
+                Touchez une note pour révéler son origine et son extraction.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {/* Top Notes */}
-              <div className="pyramid-card p-6 rounded-2xl bg-black/45 border border-white/15 text-center backdrop-blur-md">
-                <span
-                  className="font-cinzel text-[10px] uppercase tracking-luxury font-bold"
-                  style={{ color: atmConfig.palette.primary }}
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x rtl:md:divide-x-reverse divide-[rgba(244,240,232,0.14)] border-y border-[rgba(244,240,232,0.14)]">
+              {[
+                { key: "tête" as const, num: "01", label: "Notes de tête", sub: "Première impression", duration: editorialCopy.pyramidDurations[0], fill: 34, notes: product.topNotes },
+                { key: "cœur" as const, num: "02", label: "Notes de cœur", sub: "Signature centrale", duration: editorialCopy.pyramidDurations[1], fill: 68, notes: product.heartNotes },
+                { key: "fond" as const, num: "03", label: "Notes de fond", sub: "Empreinte durable", duration: editorialCopy.pyramidDurations[2], fill: 100, notes: product.baseNotes },
+              ].map((layer) => (
+                <div
+                  key={layer.key}
+                  className="pyramid-col relative py-9 md:px-8 first:md:pl-0 last:md:pr-0 space-y-6"
                 >
-                  {t("product.head_notes", "Notes de Tête (Première Impression)")}
-                </span>
-                <h4 className="font-serif text-xl text-white mt-2 mb-4 font-semibold">
-                  {t("product.layer_awakening", "L'Éveil")}
-                </h4>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {product.topNotes.map((n, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        setSelectedNote(n);
-                        setSelectedLayer("tête");
-                      }}
-                      className="group/tag inline-flex items-center gap-2 text-xs px-4 py-2 rounded-full bg-white/10 hover:bg-white hover:text-black border border-white/20 text-white transition-all cursor-pointer shadow-sm hover:scale-105"
-                      title={t("product.consult", "Découvrir l'accord")}
-                    >
-                      <span>{n}</span>
-                      <LuxuryDrop
-                        size={12}
-                        className="text-[#DFC68B] opacity-70 group-hover/tag:opacity-100 transition-opacity"
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <span
+                        className="block font-display text-3xl font-normal leading-none mb-2 opacity-60 tabular-nums"
+                        style={{ color: atmConfig.palette.primary }}
+                      >
+                        {layer.num}
+                      </span>
+                      <h3 className="font-display text-2xl font-normal text-[#F4F0E8]">
+                        {layer.label}
+                      </h3>
+                      <p className="text-xs text-[#A49B8F] mt-1">{layer.sub}</p>
+                    </div>
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-[#CBC3B6] border border-[rgba(244,240,232,0.16)] px-2.5 py-1 whitespace-nowrap">
+                      {layer.duration}
+                    </span>
+                  </div>
 
-              {/* Heart Notes */}
-              <div className="pyramid-card p-6 rounded-2xl bg-black/45 border border-white/20 text-center backdrop-blur-md">
-                <span
-                  className="font-cinzel text-[10px] uppercase tracking-luxury font-bold"
-                  style={{ color: atmConfig.palette.primary }}
-                >
-                  {t("product.heart_notes", "Notes de Cœur (Signature Centrale)")}
-                </span>
-                <h4 className="font-serif text-xl text-white mt-2 mb-4 font-semibold">
-                  {t("product.layer_soul", "L'Âme du Sillage")}
-                </h4>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {product.heartNotes.map((n, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        setSelectedNote(n);
-                        setSelectedLayer("cœur");
+                  {/* Chronological Persistence Bar */}
+                  <div className="w-full h-[1.5px] bg-[rgba(244,240,232,0.12)] overflow-hidden">
+                    <div
+                      className="pyramid-timeline-fill h-full will-change-transform"
+                      style={{
+                        width: `${layer.fill}%`,
+                        backgroundColor: atmConfig.palette.primary,
                       }}
-                      className="group/tag inline-flex items-center gap-2 text-xs px-4 py-2 rounded-full bg-white/15 hover:bg-white hover:text-black border border-white/30 text-white font-bold transition-all cursor-pointer shadow-sm hover:scale-105"
-                      title={t("product.consult", "Découvrir l'accord")}
-                    >
-                      <span>{n}</span>
-                      <LuxuryDrop
-                        size={12}
-                        className="text-[#DFC68B] opacity-80 group-hover/tag:opacity-100 transition-opacity"
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
+                    />
+                  </div>
 
-              {/* Base Notes */}
-              <div className="pyramid-card p-6 rounded-2xl bg-black/45 border border-white/15 text-center backdrop-blur-md">
-                <span
-                  className="font-cinzel text-[10px] uppercase tracking-luxury font-bold"
-                  style={{ color: atmConfig.palette.primary }}
-                >
-                  {t("product.base_notes", "Notes de Fond (Tenue Inoubliable)")}
-                </span>
-                <h4 className="font-serif text-xl text-white mt-2 mb-4 font-semibold">
-                  {t("product.layer_imprint", "L'Empreinte")}
-                </h4>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {product.baseNotes.map((n, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        setSelectedNote(n);
-                        setSelectedLayer("fond");
-                      }}
-                      className="group/tag inline-flex items-center gap-2 text-xs px-4 py-2 rounded-full bg-white/10 hover:bg-white hover:text-black border border-white/20 text-white transition-all cursor-pointer shadow-sm hover:scale-105"
-                      title={t("product.consult", "Découvrir l'accord")}
-                    >
-                      <span>{n}</span>
-                      <LuxuryDrop
-                        size={12}
-                        className="text-[#DFC68B] opacity-70 group-hover/tag:opacity-100 transition-opacity"
-                      />
-                    </button>
-                  ))}
+                  <div className="flex flex-wrap gap-2">
+                    {layer.notes.map((n, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          setSelectedNote(n);
+                          setSelectedLayer(layer.key);
+                        }}
+                        className="group/note px-4 py-2 border border-[rgba(244,240,232,0.22)] hover:border-[#C4A46A] text-xs text-[#F4F0E8] hover:text-[#DEC694] transition-colors cursor-pointer bg-black/25 backdrop-blur-sm inline-flex items-center gap-2"
+                      >
+                        <span>{n}</span>
+                        <span
+                          aria-hidden="true"
+                          className="text-[10px] opacity-0 -translate-x-1 group-hover/note:opacity-100 group-hover/note:translate-x-0 transition-all"
+                        >
+                          →
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ))}
             </div>
-          </div>
+          </section>
 
-          {/* 5. RELATED FRAGRANCES */}
+          {/* Recently Viewed Creations */}
+          {recentlyViewedProducts.length > 0 && (
+            <section className="pt-4 mb-20">
+              <div className="flex items-end justify-between gap-4 pb-6 mb-10 border-b border-[rgba(244,240,232,0.14)]">
+                <h2 className="font-display text-3xl sm:text-4xl font-normal text-[#F4F0E8]">
+                  Récemment consultés
+                </h2>
+                <span className="text-[11px] uppercase tracking-[0.14em] text-[#A49B8F]">
+                  Votre parcours
+                </span>
+              </div>
+              <div className="dark group/gallery grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
+                {recentlyViewedProducts.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Related Creations */}
           {relatedProducts.length > 0 && (
-            <div>
-              <h3 className="font-serif text-2xl text-white font-semibold mb-6">
-                {t("product.related_title", "Dans la Même Collection")}
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <section className="pt-4 mb-20">
+              <div className="flex items-end justify-between gap-4 pb-6 mb-10 border-b border-[rgba(244,240,232,0.14)]">
+                <h2 className="font-display text-3xl sm:text-4xl font-normal text-[#F4F0E8]">
+                  Vous aimerez aussi
+                </h2>
+                <Link href="/shop" className="text-xs text-[#DEC694] underline underline-offset-4">
+                  Tout voir
+                </Link>
+              </div>
+              <div className="dark group/gallery grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
                 {relatedProducts.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}
               </div>
-            </div>
+            </section>
+          )}
+
+          {/* Prev / Next Creation Gallery Navigation */}
+          {prevProduct && nextProduct && (
+            <nav
+              ref={prevNextRef}
+              aria-label="Navigation entre les créations"
+              className="grid grid-cols-1 sm:grid-cols-2 border-y border-[rgba(244,240,232,0.14)] divide-y sm:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse divide-[rgba(244,240,232,0.14)]"
+            >
+              <Link
+                href={`/products/${prevProduct.slug}`}
+                className="prev-next-card group flex items-center gap-5 py-8 sm:pr-8 transition-colors hover:bg-white/[0.02]"
+              >
+                <div className="relative w-16 h-20 overflow-hidden bg-black/45 border border-[rgba(244,240,232,0.14)] shrink-0 rounded-[2px]">
+                  <Image
+                    src={resolveEditorialProductImage(prevProduct.images?.main, {
+                      collectionSlug: prevProduct.collectionSlug,
+                      atmosphere: prevProduct.atmosphere,
+                      kind: "main",
+                    })}
+                    alt={prevProduct.name}
+                    fill
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#A49B8F] group-hover:text-[#DEC694] transition-colors">
+                    <ArrowLeft className="w-3 h-3 rtl:rotate-180 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" strokeWidth={1.6} />
+                    <span>{editorialCopy.prevLabel}</span>
+                  </span>
+                  <p className="font-display text-2xl font-normal text-[#F4F0E8] truncate">
+                    {prevProduct.name}
+                  </p>
+                  <p className="text-xs text-[#A49B8F] truncate">
+                    {t(
+                      "family." + (prevProduct.fragranceFamily || "").toLowerCase(),
+                      prevProduct.fragranceFamily
+                    )}
+                  </p>
+                </div>
+              </Link>
+
+              <Link
+                href={`/products/${nextProduct.slug}`}
+                className="prev-next-card group flex items-center justify-end gap-5 py-8 sm:pl-8 text-right rtl:text-left transition-colors hover:bg-white/[0.02]"
+              >
+                <div className="min-w-0 space-y-1">
+                  <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#A49B8F] group-hover:text-[#DEC694] transition-colors">
+                    <span>{editorialCopy.nextLabel}</span>
+                    <ArrowRight className="w-3 h-3 rtl:rotate-180 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" strokeWidth={1.6} />
+                  </span>
+                  <p className="font-display text-2xl font-normal text-[#F4F0E8] truncate">
+                    {nextProduct.name}
+                  </p>
+                  <p className="text-xs text-[#A49B8F] truncate">
+                    {t(
+                      "family." + (nextProduct.fragranceFamily || "").toLowerCase(),
+                      nextProduct.fragranceFamily
+                    )}
+                  </p>
+                </div>
+                <div className="relative w-16 h-20 overflow-hidden bg-black/45 border border-[rgba(244,240,232,0.14)] shrink-0 rounded-[2px]">
+                  <Image
+                    src={resolveEditorialProductImage(nextProduct.images?.main, {
+                      collectionSlug: nextProduct.collectionSlug,
+                      atmosphere: nextProduct.atmosphere,
+                      kind: "main",
+                    })}
+                    alt={nextProduct.name}
+                    fill
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+              </Link>
+            </nav>
           )}
         </div>
       </main>
 
-      {/* Interactive Sensory Modals & Sticky Purchase Bar */}
       <NoteAccordModal
         note={selectedNote}
         layer={selectedLayer}
         onClose={() => setSelectedNote(null)}
       />
-
       <BottleViewerModal
         product={product}
         isOpen={isViewerOpen}
         onClose={() => setIsViewerOpen(false)}
       />
-
       <AuthenticityCertificateModal
         product={product}
         isOpen={isCertOpen}
         onClose={() => setIsCertOpen(false)}
       />
-
       <StickyPurchaseBar
         product={product}
         selectedSize={selectedSize}
+        quantity={effectiveQty}
         onSelectSize={setSelectedSize}
         onAddToCart={handleAddToCart}
         onBuyNow={handleBuyNow}

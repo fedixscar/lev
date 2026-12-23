@@ -4,35 +4,28 @@ import React from "react";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Footer } from "@/components/navigation/Footer";
 import { PerfumeFinder } from "@/components/discovery/PerfumeFinder";
-import { AmbientWaveBackdrop } from "@/components/brand/AmbientWaveBackdrop";
-import { GoldStarLozenge } from "@/components/ui/LuxuryIcons";
 import { useLanguage } from "@/context/LanguageContext";
 
 export default function DiscoverPage() {
   const { t } = useLanguage();
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2] selection:bg-[#541B28] selection:text-[#FAF7F2] relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <Navbar />
 
-      {/* Atmospheric Haute Parfumerie Wave Backdrop */}
-      <AmbientWaveBackdrop expression="soft" opacity={0.25} />
-
-      <main className="flex-1 pt-36 sm:pt-44 pb-28 sm:pb-36 relative z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-            <div className="luxury-pill mb-6 inline-flex items-center gap-2.5">
-              <GoldStarLozenge size={12} className="text-[#C7A66A]" />
-              <span className="font-cinzel text-[10px] sm:text-[11px] tracking-grand uppercase text-[#541B28] dark:text-[#DFC68B] font-bold">
-                {t("quiz.tag", "Diagnostic Olfactif Sur Mesure")}
-              </span>
-            </div>
-
-            <h1 className="font-serif text-4xl sm:text-6xl text-burgundy-gradient font-light tracking-tight mt-2 mb-5">
-              {t("quiz_section.title", "Trouvez Votre Parfum Idéal")}
+      <main className="flex-1 pt-32 sm:pt-40 pb-24">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="max-w-2xl pb-10 mb-12 border-b border-[var(--border-hairline)] space-y-3">
+            <p className="text-xs tracking-[0.14em] text-[var(--accent-brass)]">
+              {t("quiz.tag", "Consultation privée")}
+            </p>
+            <h1 className="font-display text-fluid-display font-normal text-[var(--ink-primary)]">
+              {t("quiz_section.title", "Trouvez votre signature.")}
             </h1>
-
-            <p className="text-sm sm:text-base text-[#5A4B4E] dark:text-[#D8CCD0] leading-relaxed font-light max-w-2xl mx-auto">
-              {t("quiz_section.desc", "Répondez à 4 questions simples. Découvrez immédiatement les créations Lévania qui correspondent parfaitement à vos goûts et à votre style.")}
+            <p className="text-sm sm:text-base text-[var(--ink-muted)] leading-relaxed font-light">
+              {t(
+                "quiz_section.desc",
+                "Cinq étapes intuitives pour révéler les extraits Lévania accordés à votre caractère et à vos préférences."
+              )}
             </p>
           </div>
 
@@ -44,4 +37,3 @@ export default function DiscoverPage() {
     </div>
   );
 }
-

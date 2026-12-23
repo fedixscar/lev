@@ -3,10 +3,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { X, Send, Bot, ArrowRight, User } from "lucide-react";
-import { GoldStarLozenge } from "@/components/ui/LuxuryIcons";
+import { usePathname } from "next/navigation";
+import { X, Send, ArrowRight, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
+import { resolveEditorialProductImage } from "@/lib/editorialMedia";
 
 interface RecommendedProductInfo {
   id?: string;
@@ -28,6 +29,7 @@ interface Message {
 }
 
 export function AiConciergeModal() {
+  const pathname = usePathname();
   const { t, locale } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -35,7 +37,15 @@ export function AiConciergeModal() {
   const [isTyping, setIsTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Initialize or reset welcome message when locale changes
+  const isHiddenRoute =
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/reseller") ||
+    pathname?.startsWith("/login") ||
+    pathname?.startsWith("/cart") ||
+    pathname?.startsWith("/checkout") ||
+    pathname?.startsWith("/p/");
+  const isProductRoute = pathname?.startsWith("/products/");
+
   useEffect(() => {
     setMessages([
       {
@@ -43,7 +53,7 @@ export function AiConciergeModal() {
         sender: "ai",
         text: t(
           "concierge.welcome",
-          "Bienvenue chez Lévania Parfums. Je suis votre Concierge Olfactif privé. Comment puis-je vous guider aujourd'hui dans le choix de votre sillage ?"
+          "Bienvenue à l'Atelier Lévania. Décrivez une émotion, une note ou une occasion — je vous orienterai vers nos créations."
         ),
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       },
@@ -75,9 +85,7 @@ export function AiConciergeModal() {
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
           history: currentHistory.map((m) => ({
@@ -95,29 +103,20 @@ export function AiConciergeModal() {
       }
 
       const data = await response.json();
-
-      const aiReply =
-        data.reply ||
-        (locale === "ar"
-          ? "أنا في خدمتكم لمساعدتكم في اختيار عطرك المميز من دار ليفانيا."
-          : locale === "en"
-          ? "I remain at your service to guide you through Lévania's fragrance collection."
-          : "Je reste à votre entière disposition pour vous guider vers votre sillage idéal.");
-
       setMessages((prev) => [
         ...prev,
         {
           id: `ai-${Date.now()}`,
           sender: "ai",
-          text: aiReply,
+          text:
+            data.reply ||
+            "Je reste à votre disposition pour vous guider dans la collection Lévania.",
           recommendedSlug: data.recommendedSlug,
           recommendedProduct: data.recommendedProduct,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
-    } catch (err: any) {
-      console.error("AI Concierge request error:", err);
-      // Informative luxury error notice so users and developers know the connection state
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
@@ -125,10 +124,10 @@ export function AiConciergeModal() {
           sender: "ai",
           text:
             locale === "ar"
-              ? "تعذر الاتصال بخدمة المستشار العطري في الوقت الحالي. يرجى التأكد من تشغيل الخادم المحلي والمحاولة مجددًا."
+              ? "تعذر الاتصال بالمستشار العطري حالياً. يرجى المحاولة مجدداً."
               : locale === "en"
-              ? "Unable to reach the Lévania Concierge service right now. Please ensure your server is running and try again."
-              : "Le service de Conciergerie Olfactive est momentanément indisponible. Veuillez vérifier que le serveur local est actif et réessayer.",
+              ? "Unable to reach the fragrance concierge right now. Please try again shortly."
+              : "Le concierge olfactif est momentanément indisponible. Veuillez réessayer dans un instant.",
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
@@ -142,231 +141,204 @@ export function AiConciergeModal() {
     sendMessage(input);
   };
 
+  const suggestions = [
+    {
+      label: locale === "ar" ? "عطر حلو" : locale === "en" ? "Sweet" : "Sucré",
+      query:
+        locale === "ar"
+          ? "أبحث عن عطر سكري أو حلو"
+          : locale === "en"
+          ? "I am looking for a sweet perfume"
+          : "Je cherche un parfum sucré et gourmand",
+    },
+    {
+      label: locale === "ar" ? "منعش" : locale === "en" ? "Fresh" : "Frais",
+      query:
+        locale === "ar"
+          ? "أبحث عن عطر منعش"
+          : locale === "en"
+          ? "I am looking for a fresh perfume"
+          : "Avez-vous un parfum frais ?",
+    },
+    {
+      label: locale === "ar" ? "خشبي" : locale === "en" ? "Woody" : "Boisé intense",
+      query:
+        locale === "ar"
+          ? "أبحث عن عطر خشبي قوي"
+          : locale === "en"
+          ? "I am looking for a woody intense perfume"
+          : "Quel parfum boisé intense me conseillez-vous ?",
+    },
+    {
+      label: locale === "ar" ? "التوصيل" : locale === "en" ? "Delivery" : "Livraison",
+      query:
+        locale === "ar"
+          ? "ما هي تكلفة التوصيل؟"
+          : locale === "en"
+          ? "What are delivery terms?"
+          : "Quels sont les délais et frais de livraison ?",
+    },
+  ];
+
+  if (isHiddenRoute) return null;
+
   return (
     <>
-      {/* Floating launcher button */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-20 sm:bottom-6 left-4 sm:left-6 rtl:left-auto rtl:right-4 rtl:sm:right-6 z-40 px-4 sm:px-5 py-3.5 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2.5 group border border-[#C7A66A]/40 cursor-pointer"
-        aria-label={t("concierge.open_aria", "Ouvrir le Concierge Olfactif IA")}
+        type="button"
+        onClick={() => setIsOpen((v) => !v)}
+        className={cn(
+          "fixed z-40 rounded-full bg-[#110F0D]/92 hover:bg-[#1E1A16] text-[#F4F0E8] border border-[rgba(196,164,106,0.5)] backdrop-blur-xl shadow-2xl transition-all duration-300 flex items-center justify-center cursor-pointer",
+          isProductRoute
+            ? "right-3 sm:right-2.5 rtl:right-auto rtl:left-3 sm:rtl:left-2.5 bottom-20 sm:bottom-22 w-9 h-9 sm:w-9 sm:h-9 opacity-90 hover:opacity-100"
+            : "right-5 sm:right-6 rtl:right-auto rtl:left-5 bottom-5 sm:bottom-6 w-11 h-11"
+        )}
+        aria-label={t("concierge.open_aria", "Ouvrir le concierge olfactif")}
+        title={t("concierge.btn", "Concierge olfactif")}
       >
-        <GoldStarLozenge size={16} className="text-[#DFC68B] group-hover:rotate-45 transition-transform duration-500" />
-        <span className="hidden sm:inline font-cinzel text-[11px] font-bold tracking-luxury uppercase">
-          {t("concierge.btn", "Concierge Olfactif IA")}
-        </span>
+        {isOpen ? (
+          <X className="w-4 h-4 text-[#C4A46A]" strokeWidth={1.5} />
+        ) : (
+          <MessageSquare className="w-4 h-4 text-[#C4A46A]" strokeWidth={1.5} />
+        )}
       </button>
 
-      {/* Floating Modal Window */}
       {isOpen && (
-        <div className="fixed bottom-24 left-6 rtl:left-auto rtl:right-6 z-50 w-96 max-w-[calc(100vw-3rem)] h-[520px] rounded-3xl bg-white dark:bg-[#180B10] border-2 border-[#541B28] dark:border-[#C7A66A]/40 shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95">
-          {/* Header */}
-          <div className="p-4 bg-[#541B28] text-[#FAF7F2] border-b border-[#C7A66A]/30 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full border border-[#C7A66A]/50 overflow-hidden bg-black/40">
-                <Image src="/brand/logo-emblem.jpg" alt="Lévania" width={32} height={32} className="object-cover" />
+        <div
+          className={cn(
+            "fixed right-5 sm:right-6 rtl:right-auto rtl:left-5 z-50 w-[360px] max-w-[calc(100vw-2.5rem)] h-[480px] max-h-[calc(100vh-12rem)] bg-[var(--bg-canvas)] border border-[var(--border-brass)] shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300 rounded-[2px]",
+            isProductRoute ? "bottom-36 sm:bottom-34" : "bottom-20 sm:bottom-20"
+          )}
+          role="dialog"
+          aria-label="Concierge olfactif"
+        >
+          <div className="px-5 py-4 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full overflow-hidden border border-[var(--border-brass)] bg-[#F4F0E8]">
+                <Image
+                  src="/brand/logo-emblem.jpg"
+                  alt="Lévania"
+                  width={32}
+                  height={32}
+                  className="object-cover"
+                />
               </div>
               <div>
-                <h4 className="font-serif text-sm text-[#FAF7F2] font-semibold leading-tight">
+                <h3 className="font-display text-base text-[var(--ink-primary)] leading-none">
                   {t("concierge.title", "Concierge Olfactif")}
-                </h4>
-                <span className="text-[10px] text-amber-200 flex items-center gap-1 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {t("concierge.online_status", "Maison Lévania • En ligne")}
-                </span>
+                </h3>
+                <p className="text-[11px] text-[var(--ink-muted)] mt-1">
+                  Atelier Lévania
+                </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setIsOpen(false)}
-              className="p-1.5 text-[#FAF7F2]/80 hover:text-[#FAF7F2] rounded-full transition-colors cursor-pointer"
-              aria-label={t("aria.close", "Fermer")}
+              className="p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
+              aria-label="Fermer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
 
-          {/* Messages Body */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 text-xs bg-[#FAF7F2] dark:bg-[#0E0709]">
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto px-5 py-5 space-y-4 text-[13px]"
+          >
             {messages.map((m) => (
               <div
                 key={m.id}
                 className={cn(
-                  "flex gap-2 max-w-[85%]",
-                  m.sender === "user" ? "ml-auto rtl:ml-0 rtl:mr-auto flex-row-reverse" : "mr-auto rtl:mr-0 rtl:ml-auto"
+                  "flex flex-col max-w-[88%]",
+                  m.sender === "user"
+                    ? "ml-auto rtl:ml-0 rtl:mr-auto items-end"
+                    : "mr-auto rtl:mr-0 rtl:ml-auto items-start"
                 )}
               >
                 <div
                   className={cn(
-                    "w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[10px]",
+                    "px-4 py-3 leading-relaxed border",
                     m.sender === "user"
-                      ? "bg-[#541B28] text-[#FAF7F2]"
-                      : "bg-white dark:bg-[#1E0D15] text-[#541B28] dark:text-[#DFC68B] border border-[#541B28]/25 dark:border-[#C7A66A]/30 shadow-sm"
-                  )}
-                >
-                  {m.sender === "user" ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
-                </div>
-
-                <div
-                  className={cn(
-                    "p-3 rounded-2xl leading-relaxed shadow-sm",
-                    m.sender === "user"
-                      ? "bg-[#541B28] text-[#FAF7F2] rounded-tr-none rtl:rounded-tr-2xl rtl:rounded-tl-none font-medium"
-                      : "bg-white dark:bg-[#180B10] text-[#23181A] dark:text-[#FAF7F2] rounded-tl-none rtl:rounded-tl-2xl rtl:rounded-tr-none border border-[#541B28]/15 dark:border-[#C7A66A]/25"
+                      ? "bg-[#6A1D2E] text-[#F4F0E8] border-[#6A1D2E]"
+                      : "bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-hairline)]"
                   )}
                 >
                   <p className="whitespace-pre-line">{m.text}</p>
 
-                  {/* Luxury Product Recommendation Card */}
-                  {m.recommendedProduct ? (
-                    <div className="mt-2.5 p-2 rounded-xl bg-[#FAF7F2] dark:bg-[#14080D] border border-[#541B28]/20 dark:border-[#C7A66A]/30 flex items-center gap-2.5 shadow-xs">
-                      <div className="relative w-12 h-14 rounded-lg overflow-hidden bg-white shrink-0 border border-[#541B28]/15">
+                  {m.recommendedProduct && (
+                    <Link
+                      href={`/products/${m.recommendedProduct.slug}`}
+                      onClick={() => setIsOpen(false)}
+                      className="mt-3 pt-3 border-t border-[var(--border-hairline)] flex items-center gap-3 group"
+                    >
+                      <div className="relative w-12 h-14 overflow-hidden bg-[var(--bg-elevated)] shrink-0">
                         <Image
-                          src={m.recommendedProduct.image || "/brand/bottle-and-cylinder.jpg"}
+                          src={resolveEditorialProductImage(m.recommendedProduct.image)}
                           alt={m.recommendedProduct.name}
                           fill
-                          className="object-cover"
                           unoptimized={(m.recommendedProduct.image || "").startsWith("data:")}
+                          className="object-cover"
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h5 className="font-serif text-[11px] font-bold text-[#23181A] dark:text-[#FAF7F2] truncate">
+                        <p className="font-display text-sm text-[var(--ink-primary)] truncate group-hover:text-[var(--accent-brass)] transition-colors">
                           {m.recommendedProduct.name}
-                        </h5>
-                        <p className="text-[9px] text-[#756B6D] dark:text-[#A8989C] truncate">
-                          {m.recommendedProduct.subtitle || m.recommendedProduct.fragranceFamily}
                         </p>
-                        <div className="flex items-center justify-between mt-1">
-                          <span className="font-cinzel text-[10px] font-bold text-[#541B28] dark:text-[#DFC68B]">
-                            {m.recommendedProduct.priceTND} TND
-                          </span>
-                          <Link
-                            href={`/products/${m.recommendedProduct.slug}`}
-                            onClick={() => setIsOpen(false)}
-                            className="inline-flex items-center gap-1 text-[9px] uppercase font-bold text-[#541B28] dark:text-[#DFC68B] hover:underline"
-                          >
-                            <span>Découvrir</span>
-                            <ArrowRight className="w-3 h-3 text-[#C7A66A] rtl:rotate-180" />
-                          </Link>
-                        </div>
+                        <p className="text-[11px] text-[var(--ink-muted)] truncate">
+                          {m.recommendedProduct.priceTND
+                            ? `${m.recommendedProduct.priceTND} TND`
+                            : m.recommendedProduct.fragranceFamily}
+                        </p>
                       </div>
-                    </div>
-                  ) : m.recommendedSlug ? (
-                    <Link
-                      href={m.recommendedSlug === "compose-box" ? "/compose-box" : `/products/${m.recommendedSlug}`}
-                      onClick={() => setIsOpen(false)}
-                      className="inline-flex items-center gap-1 mt-2 text-[10px] uppercase font-bold text-[#541B28] dark:text-[#DFC68B] hover:underline"
-                    >
-                      <span>{t("concierge.discover_creation", "Découvrir la création")}</span>
-                      <ArrowRight className="w-3 h-3 text-[#C7A66A] rtl:rotate-180" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[var(--accent-brass)] shrink-0 rtl:rotate-180" />
                     </Link>
-                  ) : null}
-
-                  <span className="block text-[9px] opacity-60 text-right rtl:text-left mt-1">{m.timestamp}</span>
+                  )}
                 </div>
+                <span className="text-[10px] text-[var(--ink-muted)] mt-1 tabular-nums">
+                  {m.timestamp}
+                </span>
               </div>
             ))}
 
             {isTyping && (
-              <div className="flex gap-2 items-center text-[#756B6D] dark:text-[#A8989C] text-xs pl-8 rtl:pl-0 rtl:pr-8">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#541B28] dark:bg-[#DFC68B] animate-bounce" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[#541B28] dark:bg-[#DFC68B] animate-bounce delay-150" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[#541B28] dark:bg-[#DFC68B] animate-bounce delay-300" />
-                <span className="text-[10px] ml-1 rtl:ml-0 rtl:mr-1 font-medium">
-                  {t("concierge.typing", "Lévania analyse vos désirs...")}
-                </span>
-              </div>
+              <p className="text-xs text-[var(--ink-muted)] italic">
+                {t("concierge.typing", "Sélection en cours...")}
+              </p>
             )}
           </div>
 
-          {/* Quick Questions Suggestions */}
-          <div className="px-3 py-2 bg-white dark:bg-[#14080D] border-t border-[#541B28]/10 dark:border-[#C7A66A]/20 flex gap-1.5 overflow-x-auto text-[10px] no-scrollbar">
-            <button
-              onClick={() =>
-                sendMessage(
-                  locale === "ar"
-                    ? "أبحث عن عطر سكري أو حلو، ماذا تقترح؟"
-                    : locale === "en"
-                    ? "I am looking for a sweet perfume, what do you recommend?"
-                    : "Je cherche un parfum sucré et gourmand, que me conseillez-vous ?"
-                )
-              }
-              className="px-2.5 py-1 rounded-full bg-[#FAF7F2] dark:bg-[#1E0D15] text-[#541B28] dark:text-[#DFC68B] font-bold border border-[#541B28]/15 dark:border-[#C7A66A]/25 whitespace-nowrap hover:border-[#541B28] cursor-pointer"
-            >
-              Parfum Sucré
-            </button>
-            <button
-              onClick={() =>
-                sendMessage(
-                  locale === "ar"
-                    ? "أبحث عن عطر منعش وصيفي"
-                    : locale === "en"
-                    ? "I am looking for a fresh perfume"
-                    : "Avez-vous un parfum frais et hespéridé ?"
-                )
-              }
-              className="px-2.5 py-1 rounded-full bg-[#FAF7F2] dark:bg-[#1E0D15] text-[#541B28] dark:text-[#DFC68B] font-bold border border-[#541B28]/15 dark:border-[#C7A66A]/25 whitespace-nowrap hover:border-[#541B28] cursor-pointer"
-            >
-              Parfum Frais
-            </button>
-            <button
-              onClick={() =>
-                sendMessage(
-                  locale === "ar"
-                    ? "أبحث عن عطر خشبي دافئ وقوي"
-                    : locale === "en"
-                    ? "I am looking for a woody intense perfume"
-                    : "Quel parfum boisé ou cuiré intense me recommandez-vous ?"
-                )
-              }
-              className="px-2.5 py-1 rounded-full bg-[#FAF7F2] dark:bg-[#1E0D15] text-[#541B28] dark:text-[#DFC68B] font-bold border border-[#541B28]/15 dark:border-[#C7A66A]/25 whitespace-nowrap hover:border-[#541B28] cursor-pointer"
-            >
-              Parfum Boisé
-            </button>
-            <button
-              onClick={() =>
-                sendMessage(
-                  locale === "ar"
-                    ? "كيف تعمل عجلة الحظ والجوائز؟"
-                    : locale === "en"
-                    ? "How does the Wheel of Chance work?"
-                    : "Comment fonctionne la Roue Cadeau et les points ?"
-                )
-              }
-              className="px-2.5 py-1 rounded-full bg-[#FAF7F2] dark:bg-[#1E0D15] text-[#541B28] dark:text-[#DFC68B] font-bold border border-[#541B28]/15 dark:border-[#C7A66A]/25 whitespace-nowrap hover:border-[#541B28] cursor-pointer"
-            >
-              {t("concierge.q_wheel", "La Roue Cadeau")}
-            </button>
-            <button
-              onClick={() =>
-                sendMessage(
-                  locale === "ar"
-                    ? "ما هي شروط وتكلفة التوصيل؟"
-                    : locale === "en"
-                    ? "What are delivery terms and costs?"
-                    : "Quels sont les délais et frais de livraison ?"
-                )
-              }
-              className="px-2.5 py-1 rounded-full bg-[#FAF7F2] dark:bg-[#1E0D15] text-[#541B28] dark:text-[#DFC68B] font-bold border border-[#541B28]/15 dark:border-[#C7A66A]/25 whitespace-nowrap hover:border-[#541B28] cursor-pointer"
-            >
-              {t("concierge.q_delivery", "Livraison")}
-            </button>
+          <div className="px-4 py-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex gap-2 overflow-x-auto no-scrollbar">
+            {suggestions.map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => sendMessage(s.query)}
+                className="px-3 py-1.5 text-[11px] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[#C4A46A] hover:text-[var(--ink-primary)] whitespace-nowrap transition-colors cursor-pointer"
+              >
+                {s.label}
+              </button>
+            ))}
           </div>
 
-          {/* Input Form */}
-          <form onSubmit={handleSend} className="p-3 bg-white dark:bg-[#180B10] border-t border-[#541B28]/15 dark:border-[#C7A66A]/25 flex gap-2">
+          <form
+            onSubmit={handleSend}
+            className="px-4 py-3 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex items-center gap-2"
+          >
             <input
               type="text"
-              placeholder={t("concierge.input_placeholder", "Posez votre question au Maître Parfumeur...")}
+              placeholder={t("concierge.input_placeholder", "Décrivez une note ou un souhait...")}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              className="flex-1 bg-[#FAF7F2] dark:bg-[#0E0709] border border-[#541B28]/20 dark:border-[#C7A66A]/30 rounded-xl px-3 py-2 text-xs text-[#23181A] dark:text-[#FAF7F2] placeholder:text-[#756B6D] dark:placeholder:text-[#8C7B80] focus:outline-none focus:border-[#541B28] dark:focus:border-[#DFC68B]"
+              className="flex-1 bg-transparent py-1.5 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={!input.trim() || isTyping}
-              className="p-2 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] disabled:opacity-40 transition-colors shadow-sm cursor-pointer"
+              className="p-2 text-[var(--accent-brass)] hover:text-[var(--ink-primary)] disabled:opacity-35 transition-colors cursor-pointer"
               aria-label="Envoyer"
             >
-              <Send className="w-4 h-4 text-[#DFC68B] rtl:rotate-180" />
+              <Send className="w-4 h-4 rtl:rotate-180" strokeWidth={1.5} />
             </button>
           </form>
         </div>

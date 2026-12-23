@@ -21,63 +21,81 @@ export function LevaniaLogo({
   tone = "default",
 }: LevaniaLogoProps) {
   const sizeMap = {
-    sm: { emblem: 34, text: "text-lg", sub: "text-[9px] tracking-[0.35em]" },
-    md: { emblem: 46, text: "text-2xl", sub: "text-[10px] tracking-[0.4em]" },
-    lg: { emblem: 68, text: "text-3xl", sub: "text-xs tracking-[0.45em]" },
-    xl: { emblem: 104, text: "text-5xl", sub: "text-sm tracking-[0.5em]" },
+    sm: {
+      emblem: 28,
+      emblemClass: "w-7 h-7",
+      text: "text-base tracking-[0.2em]",
+      sub: "text-[8px] tracking-[0.32em]",
+    },
+    md: {
+      emblem: 34,
+      emblemClass: "w-7 h-7 sm:w-[34px] sm:h-[34px]",
+      text: "text-[15px] tracking-[0.15em] sm:text-xl sm:tracking-[0.24em]",
+      sub: "text-[7px] tracking-[0.26em] sm:text-[8.5px] sm:tracking-[0.38em]",
+    },
+    lg: {
+      emblem: 48,
+      emblemClass: "w-11 h-11 sm:w-12 sm:h-12",
+      text: "text-2xl tracking-[0.24em]",
+      sub: "text-[9.5px] tracking-[0.38em]",
+    },
+    xl: {
+      emblem: 72,
+      emblemClass: "w-16 h-16 sm:w-[72px] sm:h-[72px]",
+      text: "text-4xl tracking-[0.26em]",
+      sub: "text-[11px] tracking-[0.42em]",
+    },
   };
 
   const config = sizeMap[size];
 
   const content = (
-    <div className={cn("inline-flex items-center gap-2 sm:gap-3.5 group transition-transform duration-300", className)}>
+    <div className={cn("inline-flex items-center gap-2 sm:gap-3 group shrink-0", className)}>
       {variant !== "wordmark-only" && (
         <div
           className={cn(
-            "relative rounded-full overflow-hidden border p-0.5 shadow-sm transition-all duration-300 bg-white dark:bg-[#180B10]",
+            "relative rounded-full overflow-hidden border transition-colors duration-300 bg-[#F4F0E8] shrink-0",
+            config.emblemClass,
             tone === "light"
-              ? "border-[#C7A66A]/40 shadow-black/20 group-hover:border-[#C7A66A] group-hover:shadow-[0_0_15px_rgba(199,166,106,0.25)]"
-              : "border-[#541B28]/20 dark:border-[#C7A66A]/40 shadow-[#541B28]/10 dark:shadow-black/40 group-hover:border-[#541B28] dark:group-hover:border-[#DFC68B]"
+              ? "border-[#C4A46A]/45"
+              : "border-[var(--border-brass)]"
           )}
-          style={{ width: config.emblem, height: config.emblem }}
         >
           <Image
             src="/brand/logo-emblem.jpg"
-            alt="Lévania Parfums Sceau Officiel"
+            alt="Sceau Lévania"
             width={config.emblem}
             height={config.emblem}
-            className="w-full h-full object-cover rounded-full"
-            priority={size === "lg" || size === "xl"}
+            className="w-full h-full object-cover"
+            priority={size === "md" || size === "lg" || size === "xl"}
           />
         </div>
       )}
 
       {variant !== "emblem-only" && (
-        <div className="flex flex-col text-left">
+        <div className="flex flex-col leading-none">
           <span
             className={cn(
-              "font-serif font-normal leading-tight tracking-[0.2em] uppercase transition-colors",
+              "font-display font-normal uppercase transition-colors duration-300",
               tone === "light"
-                ? "text-[#FAF7F2] group-hover:text-[#DFC68B]"
-                : "text-[#541B28] dark:text-[#DFC68B] group-hover:text-[#7A263B] dark:group-hover:text-[#FAF7F2]",
+                ? "text-[#F4F0E8] group-hover:text-[#DEC694]"
+                : "text-[var(--ink-primary)] group-hover:text-[var(--accent-brass)]",
               config.text
             )}
           >
-            LÉVANIA
+            Lévania
           </span>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="w-3 h-[0.5px] bg-[#C7A66A]" />
-            <span
-              className={cn(
-                "font-sans font-semibold uppercase",
-                tone === "light" ? "text-[#DFC68B]" : "text-[#852538] dark:text-[#EACCA0]",
-                config.sub
-              )}
-            >
-              PARFUMS
-            </span>
-            <span className="w-3 h-[0.5px] bg-[#C7A66A]" />
-          </div>
+          <span
+            className={cn(
+              "font-sans font-medium uppercase mt-1",
+              tone === "light"
+                ? "text-[#C4A46A]"
+                : "text-[var(--ink-muted)]",
+              config.sub
+            )}
+          >
+            Parfums
+          </span>
         </div>
       )}
     </div>
@@ -85,7 +103,11 @@ export function LevaniaLogo({
 
   if (href) {
     return (
-      <Link href={href} className="focus:outline-none focus-visible:ring-1 focus-visible:ring-[#541B28]">
+      <Link
+        href={href}
+        className="inline-flex items-center focus-visible:outline-2 focus-visible:outline-[#C4A46A] focus-visible:outline-offset-4"
+        aria-label="Lévania Parfums — Accueil"
+      >
         {content}
       </Link>
     );

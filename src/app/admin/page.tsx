@@ -16,7 +16,8 @@ import {
   resetDefaultProducts,
   PRODUCTS_UPDATED_EVENT,
 } from "@/lib/catalogue";
-import { formatTND } from "@/lib/utils";
+import { formatTND, cn } from "@/lib/utils";
+import { resolveEditorialProductImage } from "@/lib/editorialMedia";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { Product } from "@/types";
@@ -651,10 +652,12 @@ export default function AdminDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2] dark:bg-[#0E0709]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
         <div className="text-center space-y-4">
-          <div className="w-10 h-10 border-2 border-[#541B28] dark:border-[#DFC68B] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs uppercase tracking-widest text-[#541B28] dark:text-[#DFC68B] font-bold">Vérification des accréditations...</p>
+          <div className="w-8 h-8 border border-[#C4A46A] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+            Vérification des accréditations…
+          </p>
         </div>
       </div>
     );
@@ -662,23 +665,23 @@ export default function AdminDashboardPage() {
 
   if (!user || user.role !== "admin") {
     return (
-      <div className="min-h-screen flex flex-col bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2]">
+      <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
         <Navbar />
-        <main className="flex-1 flex items-center justify-center px-4 py-28">
-          <div className="max-w-md w-full bg-white dark:bg-[#160D10] rounded-3xl border border-[#541B28]/20 dark:border-[#C7A66A]/30 p-8 text-center shadow-xl">
-            <div className="w-16 h-16 rounded-2xl bg-[#541B28]/10 dark:bg-[#C7A66A]/15 text-[#541B28] dark:text-[#C7A66A] flex items-center justify-center mx-auto mb-4 border border-[#541B28]/20 dark:border-[#C7A66A]/30">
-              <ShieldCheck className="w-8 h-8 text-[#541B28] dark:text-[#C7A66A]" />
+        <main className="flex-1 flex items-center justify-center px-4 py-32">
+          <div className="max-w-md w-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center space-y-6">
+            <ShieldCheck className="w-8 h-8 text-[var(--accent-brass)] mx-auto" strokeWidth={1.3} />
+            <div className="space-y-2">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--accent-brass)]">
+                Zone sécurisée
+              </p>
+              <h1 className="font-display text-3xl font-normal">
+                Accès administration réservé
+              </h1>
+              <p className="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
+                Cet espace est réservé à la direction générale et aux administrateurs autorisés de Lévania.
+              </p>
             </div>
-            <span className="text-[10px] uppercase tracking-widest text-[#541B28] dark:text-[#C7A66A] font-bold block mb-1">
-              Zone Sécurisée
-            </span>
-            <h1 className="font-serif text-2xl text-burgundy-gradient dark:text-[#FAF7F2] font-semibold mb-3">
-              Accès Administration Réservé
-            </h1>
-            <p className="text-xs text-[#5A4B4E] dark:text-[#C5A48A] leading-relaxed mb-6">
-              Cet espace est strictement réservé à la direction générale et aux administrateurs autorisés de la maison LÉVANIA PARFUMS.
-            </p>
-            <div className="space-y-3">
+            <div className="space-y-3 pt-2">
               <button
                 type="button"
                 onClick={async () => {
@@ -687,23 +690,23 @@ export default function AdminDashboardPage() {
                     showToast("Bienvenue Direction Générale", "Accréditation administrateur validée.", "luxury");
                   }
                 }}
-                className="w-full inline-flex justify-center items-center gap-2 py-3 px-6 rounded-full bg-gradient-to-r from-[#C7A66A] via-[#DFBA73] to-[#C7A66A] text-[#23181A] text-xs font-bold uppercase tracking-wider transition-all shadow-md hover:brightness-105 active:scale-98"
+                className="w-full py-3.5 luxury-btn-primary cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-[#541B28]" />
-                <span>Connexion Immédiate Démo Admin</span>
+                <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+                <span>Connexion démo admin</span>
               </button>
 
               <Link
                 href="/login?redirect=/admin"
-                className="w-full inline-flex justify-center items-center gap-2 py-3 px-6 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider transition-colors shadow-lg"
+                className="w-full py-3.5 luxury-btn-secondary"
               >
                 <span>S&apos;identifier manuellement</span>
               </Link>
               <Link
                 href="/"
-                className="block text-xs text-[#756B6D] dark:text-[#A8989C] hover:text-[#541B28] dark:hover:text-[#C7A66A] transition-colors"
+                className="block text-xs text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
               >
-                Retourner à la boutique publique
+                Retourner à la boutique
               </Link>
             </div>
           </div>
@@ -714,252 +717,250 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2] selection:bg-[#541B28] selection:text-[#FAF7F2]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <Navbar />
 
-      <main className="flex-1 pt-28 pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-[#541B28]/15 dark:border-[#C7A66A]/20">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-[#180B10] border border-[#541B28]/25 dark:border-[#C7A66A]/30 text-[#541B28] dark:text-[#DFC68B] text-xs font-bold mb-2 shadow-sm">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#541B28] dark:text-[#DFC68B]" />
-                <span>Panneau de Contrôle • Direction Générale</span>
-              </div>
-              <h1 className="font-serif text-3xl sm:text-4xl text-burgundy-gradient font-light">
-                Administration Centrale Lévania Parfums
+      <main className="flex-1 pt-28 sm:pt-32 pb-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-10">
+          {/* Executive Header */}
+          <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+            <div className="space-y-1.5">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--accent-brass)]">
+                Direction générale — panneau central
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-normal">
+                Administration Lévania
               </h1>
-              <p className="text-xs text-[#756B6D] dark:text-[#A8989C] mt-1">
-                Supervision des ventes, gestion des stocks, validation des commissions revendeurs et configuration des Vagues.
+              <p className="text-xs text-[var(--ink-muted)]">
+                Catalogue, commandes, codes promo, campagnes saisonnières, réseau revendeurs et certificats QR.
               </p>
             </div>
-          </div>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("products");
+                handleOpenCreateProduct();
+              }}
+              className="px-6 py-3 luxury-btn-primary text-[11px] w-fit cursor-pointer"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span>Nouveau flacon</span>
+            </button>
+          </header>
 
-          {/* Nav Tabs */}
-          <div className="flex gap-2 overflow-x-auto pb-4 mb-8 border-b border-[#541B28]/10 dark:border-[#C7A66A]/20 no-scrollbar">
+          {/* Architectural Underline Tabs */}
+          <nav
+            aria-label="Navigation administration"
+            className="flex gap-6 overflow-x-auto border-b border-[var(--border-hairline)] no-scrollbar"
+          >
             {[
-              { id: "overview", label: "Vue Générale", icon: TrendingUp },
-              { id: "products", label: "Produits & Podium", icon: Package },
-              { id: "orders", label: "Commandes & Expéditions", icon: ShoppingBag },
-              { id: "coupons", label: "Codes Promo & QR", icon: Tag },
-              { id: "events", label: "Événements & Neige", icon: Snowflake },
-              { id: "resellers", label: "Réseau Revendeurs", icon: Users },
-              { id: "luck", label: "Roue & Paliers Luck", icon: Flame },
-              { id: "qr", label: "Générateur QR Flacons", icon: QrCode },
+              { id: "overview", label: "Vue générale", icon: TrendingUp },
+              { id: "products", label: "Produits", icon: Package },
+              { id: "orders", label: "Commandes", icon: ShoppingBag },
+              { id: "coupons", label: "Codes promo", icon: Tag },
+              { id: "events", label: "Événements", icon: Snowflake },
+              { id: "resellers", label: "Revendeurs", icon: Users },
+              { id: "luck", label: "La Roue", icon: Flame },
+              { id: "qr", label: "Certificats QR", icon: QrCode },
             ].map((tab) => {
               const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider flex items-center gap-2 transition-all whitespace-nowrap shadow-sm ${
-                    activeTab === tab.id
-                      ? "bg-[#541B28] text-[#FAF7F2] shadow-md shadow-[#541B28]/25"
-                      : "bg-white dark:bg-[#180B10] text-[#5A4B4E] dark:text-[#D8CCD0] hover:text-[#541B28] dark:hover:text-[#DFC68B] border border-[#541B28]/15 dark:border-[#C7A66A]/20"
-                  }`}
+                  className={cn(
+                    "relative pb-3.5 text-xs uppercase tracking-[0.14em] flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer",
+                    isActive
+                      ? "text-[var(--ink-primary)] font-medium"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  )}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>{tab.label}</span>
+                  {isActive && (
+                    <span className="absolute bottom-0 inset-x-0 h-[1.5px] bg-[#C4A46A]" />
+                  )}
                 </button>
               );
             })}
-          </div>
+          </nav>
 
           {/* TAB 1: OVERVIEW */}
           {activeTab === "overview" && (
-            <div className="space-y-8 animate-in fade-in">
-              {/* Top Stats */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="p-6 rounded-3xl bg-white border border-[#541B28]/15 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-widest text-[#756B6D] font-bold block mb-1">
-                    Chiffre d&apos;Affaires Réalisé
+            <div className="space-y-10 animate-in fade-in">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
+                <div className="bg-[var(--bg-canvas)] p-6 space-y-2">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                    Chiffre d&apos;affaires
                   </span>
-                  <div className="font-serif text-3xl text-burgundy-gradient font-bold">
+                  <p className="font-display text-3xl font-normal tabular-nums">
                     {formatTND(totalRevenueTND)}
-                  </div>
-                  <span className="text-xs text-[#434B36] font-bold mt-1 block">
-                    {totalOrdersCount} commande{totalOrdersCount > 1 ? "s" : ""} enregistrée{totalOrdersCount > 1 ? "s" : ""}
+                  </p>
+                  <span className="text-xs text-[var(--ink-muted)] block">
+                    {totalOrdersCount} commande{totalOrdersCount > 1 ? "s" : ""}
                   </span>
                 </div>
 
-                <div className="p-6 rounded-3xl bg-white border border-[#541B28]/15 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-widest text-[#756B6D] font-bold block mb-1">
-                    Commandes Confirmées
+                <div className="bg-[var(--bg-canvas)] p-6 space-y-2">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                    Commandes confirmées
                   </span>
-                  <div className="font-serif text-3xl text-[#23181A] font-bold">
-                    {totalOrdersCount} Commande{totalOrdersCount > 1 ? "s" : ""}
-                  </div>
-                  <span className="text-xs text-[#756B6D] mt-1 block">
+                  <p className="font-display text-3xl font-normal tabular-nums">
+                    {totalOrdersCount}
+                  </p>
+                  <span className="text-xs text-[var(--ink-muted)] block">
                     Panier moyen : {formatTND(avgBasketTND)}
                   </span>
                 </div>
 
-                <div className="p-6 rounded-3xl bg-white border border-[#541B28]/15 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-widest text-[#756B6D] font-bold block mb-1">
-                    Commissions Revendeurs En Attente
+                <div className="bg-[var(--bg-canvas)] p-6 space-y-2">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                    Commissions en attente
                   </span>
-                  <div className="font-serif text-3xl text-[#541B28] font-bold">
+                  <p className="font-display text-3xl font-normal tabular-nums text-[var(--accent-brass)]">
                     {formatTND(pendingCommissionsTND)}
-                  </div>
-                  <span className="text-xs text-[#756B6D] mt-1 block">
+                  </p>
+                  <span className="text-xs text-[var(--ink-muted)] block">
                     {pendingSalesCount} vente{pendingSalesCount > 1 ? "s" : ""} à valider
                   </span>
                 </div>
 
-                <div className="p-6 rounded-3xl bg-rose-50/60 border border-rose-300 text-rose-900 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-widest text-rose-800 font-bold block mb-1">
-                    Alertes Stock Critique
+                <div className="bg-[var(--bg-canvas)] p-6 space-y-2">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                    Stock critique (&lt; 20)
                   </span>
-                  <div className="font-serif text-3xl text-rose-700 font-bold">
-                    {criticalStockItems.length} Flacon{criticalStockItems.length > 1 ? "s" : ""} &lt; 20 ex.
-                  </div>
-                  <span className="text-xs text-rose-800 mt-1 block font-medium truncate">
-                    {criticalStockItems.length > 0 ? criticalStockItems.slice(0, 2).join(", ") : "Stock nominal"}
+                  <p
+                    className={cn(
+                      "font-display text-3xl font-normal tabular-nums",
+                      criticalStockItems.length > 0 ? "text-rose-400" : "text-[var(--ink-primary)]"
+                    )}
+                  >
+                    {criticalStockItems.length}
+                  </p>
+                  <span className="text-xs text-[var(--ink-muted)] block truncate">
+                    {criticalStockItems.length > 0
+                      ? criticalStockItems.slice(0, 2).join(", ")
+                      : "Stock nominal"}
                   </span>
                 </div>
               </div>
 
               {/* Atmospheric Intelligence Overview */}
-              <div className="rounded-3xl bg-white border border-[#541B28]/15 p-6 shadow-sm space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#541B28]/10">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--border-hairline)]">
                   <div className="flex items-center gap-2.5">
-                    <Film className="w-5 h-5 text-[#541B28]" />
-                    <h3 className="font-serif text-xl text-[#23181A] font-semibold">
-                      Répartition des Univers Cinématographiques & Atmosphères
-                    </h3>
+                    <Film className="w-4 h-4 text-[var(--accent-brass)]" strokeWidth={1.5} />
+                    <h2 className="font-display text-2xl font-normal">
+                      Répartition des atmosphères
+                    </h2>
                   </div>
-                  <span className="text-xs text-[#756B6D] font-mono">
-                    {productList.length} flacons au catalogue actif
+                  <span className="text-xs text-[var(--ink-muted)] font-mono">
+                    {productList.length} flacons actifs
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* CLASS */}
-                  <div className="p-4 rounded-2xl bg-slate-900 text-white border border-slate-700/60 flex flex-col justify-between shadow-xs">
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-cinzel text-[10px] tracking-luxury uppercase font-bold text-slate-300">
-                          CLASS
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
+                  {[
+                    {
+                      key: "CLASS",
+                      title: "Élégance & intemporel",
+                      desc: "Architecture minérale et lumière douce",
+                      count: productList.filter((p) => p.atmosphere === "CLASS").length,
+                      accent: "border-t-[#A49B8F]",
+                    },
+                    {
+                      key: "LUXE",
+                      title: "Royal & exclusif",
+                      desc: "Particules dorées, ambre et majesté",
+                      count: productList.filter((p) => p.atmosphere === "LUXE" || !p.atmosphere).length,
+                      accent: "border-t-[#C4A46A]",
+                    },
+                    {
+                      key: "SAUVAGE",
+                      title: "Puissance & tempête",
+                      desc: "Océan nocturne, pluie et bois sombres",
+                      count: productList.filter((p) => p.atmosphere === "SAUVAGE").length,
+                      accent: "border-t-sky-500",
+                    },
+                    {
+                      key: "FÉMININE & SEXY",
+                      title: "Sensualité & séduction",
+                      desc: "Soie bordeaux, pétales et volutes",
+                      count: productList.filter((p) => p.atmosphere === "FÉMININE & SEXY").length,
+                      accent: "border-t-[#9B2D46]",
+                    },
+                  ].map((atm) => (
+                    <div
+                      key={atm.key}
+                      className={cn(
+                        "bg-[var(--bg-surface)] p-6 border-t-2 space-y-2",
+                        atm.accent
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] uppercase tracking-[0.16em] text-[var(--accent-brass)]">
+                          {atm.key}
                         </span>
-                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-200">
-                          {productList.filter((p) => p.atmosphere === "CLASS").length} flacons
-                        </span>
-                      </div>
-                      <h4 className="font-serif text-lg font-light text-slate-100 mt-1">
-                        Élégance & Intemporel
-                      </h4>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Lignes architecturales et clarté souveraine
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* LUXE */}
-                  <div className="p-4 rounded-2xl bg-[#0F0C08] text-white border border-[#DFC68B]/40 flex flex-col justify-between shadow-xs">
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-cinzel text-[10px] tracking-luxury uppercase font-bold text-[#DFC68B]">
-                          LUXE
-                        </span>
-                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[#DFC68B]/20 text-[#DFC68B]">
-                          {productList.filter((p) => p.atmosphere === "LUXE" || !p.atmosphere).length} flacons
-                        </span>
-                      </div>
-                      <h4 className="font-serif text-lg font-light text-amber-100 mt-1">
-                        Royal & Exclusif
-                      </h4>
-                      <p className="text-[11px] text-[#DFC68B]/70 mt-1">
-                        Poussière d&apos;or, ambre chaud et majesté
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* SAUVAGE */}
-                  <div className="p-4 rounded-2xl bg-[#040810] text-white border border-sky-800/60 flex flex-col justify-between shadow-xs">
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-cinzel text-[10px] tracking-luxury uppercase font-bold text-sky-400">
-                          SAUVAGE
-                        </span>
-                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-800/40">
-                          {productList.filter((p) => p.atmosphere === "SAUVAGE").length} flacons
+                        <span className="font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                          {atm.count}
                         </span>
                       </div>
-                      <h4 className="font-serif text-lg font-light text-sky-100 mt-1">
-                        Puissance & Tempête
-                      </h4>
-                      <p className="text-[11px] text-sky-400/70 mt-1">
-                        Océan déchaîné, éclairs et bois ténébreux
-                      </p>
+                      <h3 className="font-display text-xl font-normal">{atm.title}</h3>
+                      <p className="text-xs text-[var(--ink-muted)]">{atm.desc}</p>
                     </div>
-                  </div>
-
-                  {/* FÉMININE & SEXY */}
-                  <div className="p-4 rounded-2xl bg-[#14060C] text-white border border-rose-800/50 flex flex-col justify-between shadow-xs">
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-cinzel text-[10px] tracking-luxury uppercase font-bold text-rose-300">
-                          FÉMININE & SEXY
-                        </span>
-                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-800/40">
-                          {productList.filter((p) => p.atmosphere === "FÉMININE & SEXY").length} flacons
-                        </span>
-                      </div>
-                      <h4 className="font-serif text-lg font-light text-rose-100 mt-1">
-                        Sensualité & Séduction
-                      </h4>
-                      <p className="text-[11px] text-rose-300/70 mt-1">
-                        Pétales envoûtants et volupté magnétique
-                      </p>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
               {/* Recent Orders quick table */}
-              <div className="rounded-3xl bg-white border border-[#541B28]/15 p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-6 pb-3 border-b border-[#541B28]/10">
-                  <h3 className="font-serif text-xl text-[#23181A] font-semibold">Flux Récent des Commandes Clients</h3>
-                  <button onClick={() => setActiveTab("orders")} className="text-xs text-[#541B28] font-bold hover:underline">
-                    Gérer toutes les commandes &rarr;
+              <div className="space-y-4">
+                <div className="flex items-baseline justify-between pb-3 border-b border-[var(--border-hairline)]">
+                  <h2 className="font-display text-2xl font-normal">Commandes récentes</h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("orders")}
+                    className="atelier-link-underline cursor-pointer"
+                  >
+                    Tout gérer
                   </button>
                 </div>
 
                 {orders.length === 0 ? (
-                  <div className="text-center py-12 px-4 rounded-2xl bg-[#FAF7F2]/60 border border-[#541B28]/10">
-                    <ShoppingBag className="w-10 h-10 text-[#541B28]/40 mx-auto mb-3" />
-                    <h4 className="font-serif text-base text-[#23181A] font-semibold mb-1">
-                      Aucune commande enregistrée pour le moment
-                    </h4>
-                    <p className="text-xs text-[#756B6D] max-w-md mx-auto">
-                      Dès qu&apos;un client finalise un panier sur la boutique, sa commande et ses coordonnées apparaîtront en direct ici.
+                  <div className="py-14 border border-dashed border-[var(--border-hairline)] text-center space-y-2">
+                    <p className="font-display text-xl font-normal">Aucune commande enregistrée</p>
+                    <p className="text-xs text-[var(--ink-muted)]">
+                      Les commandes apparaîtront en direct dès validation d&apos;un panier.
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left">
-                      <thead>
-                        <tr className="text-[#756B6D] uppercase tracking-wider border-b border-[#541B28]/10 pb-2 font-bold">
-                          <th className="pb-3">Réf</th>
-                          <th className="pb-3">Client</th>
-                          <th className="pb-3">Ville</th>
-                          <th className="pb-3">Articles</th>
-                          <th className="pb-3">Total</th>
-                          <th className="pb-3">Statut</th>
+                  <div className="overflow-x-auto border border-[var(--border-hairline)]">
+                    <table className="w-full text-xs sm:text-sm text-left">
+                      <thead className="bg-[var(--bg-surface)] text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                        <tr>
+                          <th className="py-3 px-4 font-medium">Réf.</th>
+                          <th className="py-3 px-4 font-medium">Client</th>
+                          <th className="py-3 px-4 font-medium">Ville</th>
+                          <th className="py-3 px-4 font-medium">Articles</th>
+                          <th className="py-3 px-4 font-medium">Total</th>
+                          <th className="py-3 px-4 font-medium">Statut</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#541B28]/5">
+                      <tbody className="divide-y divide-[var(--border-hairline)]">
                         {orders.slice(0, 5).map((ord) => (
-                          <tr key={ord.id} className="hover:bg-[#FAF7F2]">
-                            <td className="py-3 font-mono font-bold text-[#541B28]">{ord.number}</td>
-                            <td className="py-3 text-[#23181A] font-medium">{ord.customer}</td>
-                            <td className="py-3 text-[#756B6D]">{ord.city || "—"}</td>
-                            <td className="py-3 text-[#5A4B4E]">{ord.items}</td>
-                            <td className="py-3 font-serif text-[#541B28] font-bold">
+                          <tr key={ord.id} className="hover:bg-[var(--bg-surface)]/50">
+                            <td className="py-3.5 px-4 font-mono text-xs text-[var(--accent-brass)]">
+                              {ord.number}
+                            </td>
+                            <td className="py-3.5 px-4">{ord.customer}</td>
+                            <td className="py-3.5 px-4 text-[var(--ink-muted)]">{ord.city || "—"}</td>
+                            <td className="py-3.5 px-4 text-xs">{ord.items}</td>
+                            <td className="py-3.5 px-4 tabular-nums font-medium">
                               {formatTND(ord.totalTND)}
                             </td>
-                            <td className="py-3">
-                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                            <td className="py-3.5 px-4">
+                              <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] border border-[var(--border-strong)]">
                                 {ord.status}
                               </span>
                             </td>
@@ -975,217 +976,221 @@ export default function AdminDashboardPage() {
 
           {/* TAB 2: PRODUCTS & PODIUM */}
           {activeTab === "products" && (
-            <div className="space-y-6 animate-in fade-in">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-8 animate-in fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                  <h3 className="font-serif text-2xl text-[#23181A] font-semibold">Catalogue & Podium Bestsellers</h3>
-                  <p className="text-xs text-[#756B6D] mt-0.5">
-                    {productList.length} flacon{productList.length > 1 ? "s" : ""} référencé{productList.length > 1 ? "s" : ""} • Créez, modifiez ou supprimez vos parfums avec synchronisation instantanée sur la boutique.
+                  <h2 className="font-display text-3xl font-normal">
+                    Catalogue & podium
+                  </h2>
+                  <p className="text-xs text-[var(--ink-muted)] mt-1">
+                    {productList.length} flacon{productList.length > 1 ? "s" : ""} référencé{productList.length > 1 ? "s" : ""} — synchronisation instantanée avec la boutique.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
+                    type="button"
                     onClick={handleOpenCreateProduct}
-                    className="px-5 py-2.5 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md active:scale-98 cursor-pointer"
+                    className="px-5 py-2.5 luxury-btn-primary text-[11px] cursor-pointer"
                   >
-                    <Plus className="w-4 h-4 text-[#DFC68B]" />
-                    <span>Nouveau Flacon</span>
+                    <Plus className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Nouveau flacon</span>
                   </button>
 
                   {productList.length > 0 && (
                     <button
+                      type="button"
                       onClick={handleClearAllCatalogue}
-                      className="px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-xs cursor-pointer"
+                      className="px-4 py-2.5 border border-rose-500/40 hover:bg-rose-500/10 text-rose-400 text-[11px] uppercase tracking-[0.12em] flex items-center gap-2 transition-colors cursor-pointer"
                       title="Supprimer tous les flacons du catalogue"
                     >
-                      <Trash2 className="w-4 h-4 text-rose-600" />
-                      <span className="hidden sm:inline">Vider le catalogue</span>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Vider</span>
                     </button>
                   )}
 
                   <button
+                    type="button"
                     onClick={handleRestoreDefaults}
-                    className="px-4 py-2.5 rounded-xl border border-[#541B28]/25 bg-white hover:bg-[#FAF7F2] text-[#541B28] text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-xs cursor-pointer"
+                    className="px-4 py-2.5 luxury-btn-secondary text-[11px] cursor-pointer"
                     title="Restaurer les 10 créations par défaut de Lévania"
                   >
-                    <RotateCcw className="w-4 h-4 text-[#C7A66A]" />
-                    <span>Restaurer par défaut</span>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Restaurer</span>
                   </button>
                 </div>
               </div>
 
-              {/* BARRE D'IMPORTATION RAPIDE FRAGRANTICA (IA) */}
-              <div className="rounded-2xl bg-gradient-to-r from-[#FAF5EC] via-[#F6EDE0] to-[#FAF5EC] border-2 border-[#C7A66A]/60 p-5 shadow-sm space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#541B28] text-[#DFC68B] flex items-center justify-center shrink-0 shadow-sm">
-                      <Wand2 className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-serif text-base font-bold text-[#541B28]">
-                          Importation Magique Fragrantica (IA)
-                        </h4>
-                        <span className="text-[9px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-full bg-[#541B28]/10 text-[#541B28] border border-[#541B28]/25">
-                          Direct
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#756B6D]">
-                        Collez ci-dessous le lien Fragrantica d&apos;un parfum pour extraire et ajouter automatiquement toutes ses notes olfactives.
-                      </p>
-                    </div>
+              {/* Fragrantica Quick Import Strip */}
+              <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
+                <div className="flex items-start gap-3">
+                  <Wand2 className="w-5 h-5 text-[var(--accent-brass)] shrink-0 mt-0.5" strokeWidth={1.5} />
+                  <div>
+                    <h3 className="font-display text-xl font-normal">
+                      Import rapide Fragrantica
+                    </h3>
+                    <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                      Collez une URL Fragrantica (ou le nom d&apos;un parfum) pour pré-remplir la fiche et la pyramide olfactive.
+                    </p>
                   </div>
                 </div>
 
-                <form onSubmit={handleQuickFragranticaImport} className="flex flex-col sm:flex-row gap-2.5 pt-1">
-                  <div className="relative flex-1">
-                    <input
-                      type="text"
-                      value={quickFragranticaUrl}
-                      onChange={(e) => setQuickFragranticaUrl(e.target.value)}
-                      placeholder="Ex: https://www.fragrantica.com/perfume/Jean-Paul-Gaultier/Scandal-45651.html ou 'Scandal Jean Paul Gaultier'"
-                      className="w-full bg-white border-2 border-[#C7A66A]/60 focus:border-[#541B28] rounded-xl px-4 py-3 text-xs sm:text-sm text-[#23181A] placeholder:text-[#8C7B80] shadow-inner outline-none transition-all"
-                    />
-                  </div>
+                <form onSubmit={handleQuickFragranticaImport} className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-end">
+                  <input
+                    type="text"
+                    value={quickFragranticaUrl}
+                    onChange={(e) => setQuickFragranticaUrl(e.target.value)}
+                    placeholder="https://www.fragrantica.com/perfume/Jean-Paul-Gaultier/Scandal-45651.html"
+                    className="flex-1 atelier-input text-xs sm:text-sm"
+                  />
                   <button
                     type="submit"
                     disabled={isQuickScraping || !quickFragranticaUrl.trim()}
-                    className="px-6 py-3 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-98 disabled:opacity-50 cursor-pointer shrink-0"
+                    className="px-6 py-3 luxury-btn-primary text-[11px] disabled:opacity-45 cursor-pointer shrink-0"
                   >
                     {isQuickScraping ? (
                       <>
-                        <span className="w-4 h-4 border-2 border-[#FAF7F2] border-t-transparent rounded-full animate-spin" />
-                        <span>Extraction IA en cours...</span>
+                        <span className="w-3.5 h-3.5 border border-current border-t-transparent rounded-full animate-spin" />
+                        <span>Extraction…</span>
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-4 h-4 text-[#DFC68B]" />
-                        <span>Importer & Remplir</span>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Importer</span>
                       </>
                     )}
                   </button>
                 </form>
 
                 {quickScrapeError && (
-                  <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 px-3.5 py-2 rounded-xl font-medium animate-in fade-in">
-                    ⚠️ {quickScrapeError}
-                  </div>
+                  <p className="text-xs text-rose-400 border-l-2 border-rose-500 pl-3">
+                    {quickScrapeError}
+                  </p>
                 )}
               </div>
 
               {productList.length === 0 ? (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-12 text-center shadow-sm space-y-4">
-                  <div className="w-16 h-16 rounded-2xl bg-[#541B28]/10 text-[#541B28] flex items-center justify-center mx-auto">
-                    <Package className="w-8 h-8 text-[#541B28]" />
-                  </div>
-                  <div>
-                    <h4 className="font-serif text-xl text-[#23181A] font-semibold">
-                      Le catalogue boutique est actuellement vide
-                    </h4>
-                    <p className="text-xs text-[#756B6D] max-w-md mx-auto mt-1 leading-relaxed">
-                      Tous les flacons factices ont été retirés. Vous pouvez désormais ajouter vos propres créations en collant directement un lien Fragrantica, ou restaurer les 10 flacons d&apos;origine à tout moment.
+                <div className="py-16 border border-dashed border-[var(--border-hairline)] text-center space-y-4">
+                  <Package className="w-8 h-8 text-[var(--ink-muted)] mx-auto" strokeWidth={1.25} />
+                  <div className="space-y-1">
+                    <h3 className="font-display text-2xl font-normal">Catalogue vide</h3>
+                    <p className="text-xs text-[var(--ink-muted)] max-w-md mx-auto">
+                      Ajoutez vos propres créations manuellement, via Fragrantica, ou restaurez les 10 créations d&apos;origine.
                     </p>
                   </div>
                   <div className="flex justify-center gap-3 pt-2">
                     <button
+                      type="button"
                       onClick={handleOpenCreateProduct}
-                      className="px-6 py-2.5 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-md cursor-pointer"
+                      className="px-6 py-3 luxury-btn-primary text-[11px] cursor-pointer"
                     >
-                      <Plus className="w-4 h-4 text-[#DFC68B]" />
-                      <span>Ajouter un Parfum (Fragrantica IA)</span>
+                      Ajouter un parfum
                     </button>
                     <button
+                      type="button"
                       onClick={handleRestoreDefaults}
-                      className="px-5 py-2.5 rounded-xl border border-[#541B28]/20 bg-white hover:bg-[#FAF7F2] text-[#541B28] text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer"
+                      className="px-6 py-3 luxury-btn-secondary text-[11px] cursor-pointer"
                     >
-                      <RotateCcw className="w-4 h-4 text-[#C7A66A]" />
-                      <span>Restaurer par défaut</span>
+                      Restaurer par défaut
                     </button>
                   </div>
                 </div>
               ) : (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-6 shadow-sm overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead>
-                      <tr className="text-[#756B6D] uppercase tracking-wider border-b border-[#541B28]/10 pb-2 font-bold">
-                        <th className="pb-3">Visuel</th>
-                        <th className="pb-3">Nom & Collection</th>
-                        <th className="pb-3">Genre / Famille</th>
-                        <th className="pb-3">Prix (50ml / 100ml)</th>
-                        <th className="pb-3">Stock Actuel</th>
-                        <th className="pb-3">Rang Podium</th>
-                        <th className="pb-3 text-right">Actions</th>
+                <div className="overflow-x-auto border border-[var(--border-hairline)]">
+                  <table className="w-full text-xs sm:text-sm text-left">
+                    <thead className="bg-[var(--bg-surface)] text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                      <tr>
+                        <th className="py-3.5 px-4 font-medium">Visuel</th>
+                        <th className="py-3.5 px-4 font-medium">Nom & univers</th>
+                        <th className="py-3.5 px-4 font-medium">Genre / famille</th>
+                        <th className="py-3.5 px-4 font-medium">Prix (50 / 100ml)</th>
+                        <th className="py-3.5 px-4 font-medium">Stock</th>
+                        <th className="py-3.5 px-4 font-medium">Rang</th>
+                        <th className="py-3.5 px-4 font-medium text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#541B28]/5">
-                      {productList.map((prod) => (
-                        <tr key={prod.id} className="hover:bg-[#FAF7F2]">
-                          <td className="py-3">
-                            <div className="relative w-12 h-14 rounded-lg overflow-hidden bg-[#FAF7F2] border border-[#541B28]/15 shadow-xs">
-                              <Image
-                                src={prod.images.main}
-                                alt={prod.name}
-                                fill
-                                className="object-cover"
-                                unoptimized={prod.images.main.startsWith("data:")}
-                              />
-                            </div>
-                          </td>
-                          <td className="py-3">
-                            <span className="font-serif text-sm text-[#23181A] font-semibold block">
-                              {prod.name}
-                            </span>
-                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                              <span className="text-[10px] text-[#541B28] font-bold">{prod.collection}</span>
-                              <span className="text-[9px] px-1.5 py-0.5 rounded font-cinzel font-bold bg-[#FAF7F2] border border-[#541B28]/20 text-[#541B28]">
-                                {prod.atmosphere || "LUXE"}
+                    <tbody className="divide-y divide-[var(--border-hairline)]">
+                      {productList.map((prod) => {
+                        const thumb = resolveEditorialProductImage(prod.images?.main, {
+                          collectionSlug: prod.collectionSlug,
+                          atmosphere: prod.atmosphere,
+                        });
+                        const lowStock = (prod.formats[0]?.stock || 0) < 15;
+                        return (
+                          <tr key={prod.id} className="hover:bg-[var(--bg-surface)]/50 transition-colors">
+                            <td className="py-3 px-4">
+                              <div className="relative w-12 h-14 overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+                                <Image
+                                  src={thumb}
+                                  alt={prod.name}
+                                  fill
+                                  className="object-cover"
+                                  unoptimized={thumb.startsWith("data:")}
+                                />
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span className="font-display text-lg font-normal block leading-tight">
+                                {prod.name}
                               </span>
-                              {prod.videoUrl && (
-                                <span className="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                  Vidéo Dédiée
+                              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                <span className="text-[11px] text-[var(--ink-muted)]">
+                                  {prod.collection}
                                 </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-3">
-                            <span className="text-[#23181A] font-medium block">{prod.gender || "Unisexe"}</span>
-                            <span className="text-[10px] text-[#756B6D]">{prod.fragranceFamily}</span>
-                          </td>
-                          <td className="py-3 font-serif text-[#541B28] font-bold">
-                            {formatTND(prod.formats[0]?.priceTND || 0)} / {formatTND(prod.formats[1]?.priceTND || 0)}
-                          </td>
-                          <td className="py-3">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              (prod.formats[0]?.stock || 0) < 15 ? "bg-rose-50 text-rose-800 border border-rose-300" : "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                            }`}>
-                              {prod.formats[0]?.stock || 0} ex. (50ml) • {prod.formats[1]?.stock || 0} ex. (100ml)
-                            </span>
-                          </td>
-                          <td className="py-3">
-                            <span className="px-2.5 py-1 rounded-full bg-[#FAF7F2] border border-[#541B28]/20 text-[#541B28] font-bold">
+                                <span className="text-[10px] uppercase tracking-[0.1em] px-1.5 py-0.5 border border-[var(--border-strong)] text-[var(--accent-brass)]">
+                                  {prod.atmosphere || "LUXE"}
+                                </span>
+                                {prod.videoUrl && (
+                                  <span className="text-[10px] px-1.5 py-0.5 border border-emerald-500/40 text-emerald-400">
+                                    Vidéo
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 text-xs">
+                              <span className="block">{prod.gender || "Unisexe"}</span>
+                              <span className="text-[var(--ink-muted)]">{prod.fragranceFamily}</span>
+                            </td>
+                            <td className="py-3 px-4 tabular-nums text-xs whitespace-nowrap">
+                              {formatTND(prod.formats[0]?.priceTND || 0)} / {formatTND(prod.formats[1]?.priceTND || 0)}
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={cn(
+                                  "text-xs tabular-nums",
+                                  lowStock ? "text-rose-400 font-medium" : "text-[var(--ink-secondary)]"
+                                )}
+                              >
+                                {prod.formats[0]?.stock || 0} (50ml) — {prod.formats[1]?.stock || 0} (100ml)
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 font-mono text-xs text-[var(--accent-brass)]">
                               #{prod.bestsellerRank || "—"}
-                            </span>
-                          </td>
-                          <td className="py-3 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                onClick={() => handleOpenEditProduct(prod)}
-                                className="p-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#541B28] text-[#541B28] hover:text-[#FAF7F2] transition-colors border border-[#541B28]/20 cursor-pointer"
-                                title="Modifier ce flacon"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => handleOpenDeleteModal(prod)}
-                                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-700 text-rose-700 hover:text-white transition-colors border border-rose-200 cursor-pointer"
-                                title="Supprimer ce flacon"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditProduct(prod)}
+                                  className="p-2 border border-[var(--border-hairline)] hover:border-[#C4A46A] text-[var(--ink-secondary)] hover:text-[var(--accent-brass)] transition-colors cursor-pointer"
+                                  title="Modifier ce flacon"
+                                  aria-label={`Modifier ${prod.name}`}
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenDeleteModal(prod)}
+                                  className="p-2 border border-[var(--border-hairline)] hover:border-rose-500 text-[var(--ink-muted)] hover:text-rose-400 transition-colors cursor-pointer"
+                                  title="Supprimer ce flacon"
+                                  aria-label={`Supprimer ${prod.name}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1196,33 +1201,32 @@ export default function AdminDashboardPage() {
           {/* TAB 3: ORDERS MANAGEMENT */}
           {activeTab === "orders" && (
             <div className="space-y-6 animate-in fade-in">
-              <h3 className="font-serif text-2xl text-[#23181A] font-semibold">Gestion des Expéditions & Commandes</h3>
+              <h2 className="font-display text-3xl font-normal">
+                Expéditions & commandes
+              </h2>
               {orders.length === 0 ? (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-12 text-center shadow-sm">
-                  <ShoppingBag className="w-12 h-12 text-[#541B28]/40 mx-auto mb-3" />
-                  <h4 className="font-serif text-lg text-[#23181A] font-semibold mb-1">
-                    Le registre des commandes est actuellement vide
-                  </h4>
-                  <p className="text-xs text-[#756B6D] max-w-md mx-auto">
-                    Aucune commande n&apos;a encore été passée. Lorsqu&apos;un visiteur achète un flacon, sa commande apparaîtra ici avec son statut et le mode d&apos;expédition.
+                <div className="py-16 border border-dashed border-[var(--border-hairline)] text-center space-y-2">
+                  <ShoppingBag className="w-8 h-8 text-[var(--ink-muted)] mx-auto" strokeWidth={1.25} />
+                  <p className="font-display text-xl font-normal">Registre vide</p>
+                  <p className="text-xs text-[var(--ink-muted)] max-w-md mx-auto">
+                    Les commandes clients apparaîtront ici avec leur statut et les certificats QR associés.
                   </p>
                 </div>
               ) : (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-6 shadow-sm overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead>
-                      <tr className="text-[#756B6D] uppercase tracking-wider border-b border-[#541B28]/10 pb-2 font-bold">
-                        <th className="pb-3">N° Commande</th>
-                        <th className="pb-3">Client & Contact</th>
-                        <th className="pb-3">Articles</th>
-                        <th className="pb-3">Flacons &amp; QR Codes</th>
-                        <th className="pb-3">Mode Paiement</th>
-                        <th className="pb-3">Montant</th>
-                        <th className="pb-3">Statut Actuel</th>
-                        <th className="pb-3">Action Statut</th>
+                <div className="overflow-x-auto border border-[var(--border-hairline)]">
+                  <table className="w-full text-xs sm:text-sm text-left">
+                    <thead className="bg-[var(--bg-surface)] text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                      <tr>
+                        <th className="py-3.5 px-4 font-medium">Réf.</th>
+                        <th className="py-3.5 px-4 font-medium">Client</th>
+                        <th className="py-3.5 px-4 font-medium">Articles</th>
+                        <th className="py-3.5 px-4 font-medium">Flacons QR</th>
+                        <th className="py-3.5 px-4 font-medium">Paiement</th>
+                        <th className="py-3.5 px-4 font-medium">Montant</th>
+                        <th className="py-3.5 px-4 font-medium">Statut</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#541B28]/5">
+                    <tbody className="divide-y divide-[var(--border-hairline)]">
                       {orders.map((ord) => {
                         const orderCerts = allCertificates.filter(
                           (c) => c.orderNumber === ord.number || c.orderId === ord.id
@@ -1230,45 +1234,49 @@ export default function AdminDashboardPage() {
                         const hasVideo = orderCerts.some((c) => !!c.videoUrl);
 
                         return (
-                          <tr key={ord.id} className="hover:bg-[#FAF7F2]">
-                            <td className="py-3 font-mono font-bold text-[#541B28]">{ord.number}</td>
-                            <td className="py-3">
-                              <span className="text-[#23181A] font-semibold block">{ord.customer}</span>
-                              <span className="text-[10px] text-[#756B6D]">{ord.phone || "—"} • {ord.city || "—"}</span>
+                          <tr key={ord.id} className="hover:bg-[var(--bg-surface)]/50">
+                            <td className="py-3.5 px-4 font-mono text-xs text-[var(--accent-brass)]">
+                              {ord.number}
                             </td>
-                            <td className="py-3 text-[#5A4B4E]">{ord.items}</td>
-                            <td className="py-3">
+                            <td className="py-3.5 px-4">
+                              <span className="block">{ord.customer}</span>
+                              <span className="text-[11px] text-[var(--ink-muted)]">
+                                {ord.phone || "—"} • {ord.city || "—"}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-xs">{ord.items}</td>
+                            <td className="py-3.5 px-4">
                               <button
                                 type="button"
                                 onClick={() => {
                                   setSelectedOrderForBottles(ord);
                                   setIsOrderBottlesModalOpen(true);
                                 }}
-                                className="px-3 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#541B28] text-[#541B28] hover:text-[#FAF7F2] transition-colors border border-[#541B28]/20 flex items-center gap-1.5 text-[11px] font-semibold shadow-xs"
-                                title="Gérer les QR Codes, vidéos artisanales et étiquettes pour chaque flacon"
+                                className="px-3 py-1.5 border border-[var(--border-hairline)] hover:border-[#C4A46A] text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer"
                               >
-                                <QrCode className="w-3.5 h-3.5 text-[#541B28]" />
-                                <span>{orderCerts.length > 0 ? `${orderCerts.length} Flacon${orderCerts.length > 1 ? "s" : ""}` : "Flacons QR"}</span>
+                                <QrCode className="w-3.5 h-3.5 text-[var(--accent-brass)]" />
+                                <span>
+                                  {orderCerts.length > 0
+                                    ? `${orderCerts.length} flacon${orderCerts.length > 1 ? "s" : ""}`
+                                    : "Gérer QR"}
+                                </span>
                                 {hasVideo && (
-                                  <span className="inline-flex items-center gap-0.5 text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-bold ml-1">
-                                    <Film className="w-2.5 h-2.5" />
-                                    Vidéo
-                                  </span>
+                                  <Film className="w-3 h-3 text-emerald-400" />
                                 )}
                               </button>
                             </td>
-                            <td className="py-3 text-[#756B6D]">{ord.paymentMethod}</td>
-                            <td className="py-3 font-serif text-[#541B28] font-bold">{formatTND(ord.totalTND)}</td>
-                            <td className="py-3">
-                              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
-                                {ord.status}
-                              </span>
+                            <td className="py-3.5 px-4 text-xs text-[var(--ink-muted)]">
+                              {ord.paymentMethod}
                             </td>
-                            <td className="py-3">
+                            <td className="py-3.5 px-4 tabular-nums font-medium">
+                              {formatTND(ord.totalTND)}
+                            </td>
+                            <td className="py-3.5 px-4">
                               <select
+                                aria-label={`Statut commande ${ord.number}`}
                                 value={ord.status}
                                 onChange={(e) => handleUpdateOrderStatus(ord.id, e.target.value)}
-                                className="bg-[#FAF7F2] border border-[#541B28]/20 rounded-lg px-2.5 py-1 text-xs text-[#23181A] font-medium"
+                                className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[#C4A46A]"
                               >
                                 <option value="En Attente">En Attente</option>
                                 <option value="Confirmée">Confirmée</option>
@@ -1290,75 +1298,54 @@ export default function AdminDashboardPage() {
 
           {/* TAB: PROMO CODES & QR CODES */}
           {activeTab === "coupons" && (
-            <div className="space-y-6 animate-in fade-in">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-8 animate-in fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                  <h3 className="font-serif text-2xl text-[#23181A] dark:text-[#FAF7F2] font-semibold">
-                    Codes Promotionnels &amp; QR Codes Privilèges
-                  </h3>
-                  <p className="text-xs text-[#756B6D] dark:text-[#C5A48A] mt-0.5">
-                    Générez des remises sur-mesure ou aléatoires avec QR Codes scannables, expirations (1H, 1J, 7J...) et quotas d&apos;utilisations.
+                  <h2 className="font-display text-3xl font-normal">
+                    Codes promotionnels & QR
+                  </h2>
+                  <p className="text-xs text-[var(--ink-muted)] mt-1">
+                    Remises sur-mesure, expirations et quotas d&apos;utilisations avec bons imprimables.
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsCreateCouponModalOpen(true)}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#541B28] to-[#6E2435] hover:brightness-110 text-[#FAF7F2] text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md active:scale-98"
+                  className="px-5 py-2.5 luxury-btn-primary text-[11px] cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 text-[#DFC68B]" />
-                  <span>Nouveau Code Promo &amp; QR</span>
+                  <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Nouveau code</span>
                 </button>
               </div>
 
-              {/* Stats badges */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-[#756B6D] dark:text-[#C5A48A] font-bold block">
-                    Total Codes Promo
-                  </span>
-                  <span className="font-serif text-2xl text-[#541B28] dark:text-[#C7A66A] font-bold">
-                    {couponsList.length}
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-[#756B6D] dark:text-[#C5A48A] font-bold block">
-                    Codes Actifs &amp; Valides
-                  </span>
-                  <span className="font-serif text-2xl text-emerald-600 dark:text-emerald-400 font-bold">
-                    {activeCouponsCount}
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-[#756B6D] dark:text-[#C5A48A] font-bold block">
-                    Utilisations Enregistrées
-                  </span>
-                  <span className="font-serif text-2xl text-[#23181A] dark:text-[#FAF7F2] font-bold">
-                    {totalCouponUses} fois
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-[#756B6D] dark:text-[#C5A48A] font-bold block">
-                    Codes Expirés / Épuisés
-                  </span>
-                  <span className="font-serif text-2xl text-amber-600 dark:text-amber-400 font-bold">
-                    {couponsList.length - activeCouponsCount}
-                  </span>
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
+                {[
+                  { label: "Total codes", val: couponsList.length },
+                  { label: "Actifs", val: activeCouponsCount },
+                  { label: "Utilisations", val: totalCouponUses },
+                  { label: "Expirés / pause", val: couponsList.length - activeCouponsCount },
+                ].map((stat) => (
+                  <div key={stat.label} className="bg-[var(--bg-canvas)] p-5 space-y-1">
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                      {stat.label}
+                    </span>
+                    <span className="font-display text-3xl font-normal tabular-nums">{stat.val}</span>
+                  </div>
+                ))}
               </div>
 
-              {/* Search & Filter Bar */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 flex flex-col md:flex-row items-center justify-between gap-3 shadow-xs">
-                <div className="relative w-full md:w-80">
-                  <Search className="w-4 h-4 text-[#756B6D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pb-4 border-b border-[var(--border-hairline)]">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
-                    placeholder="Rechercher par code (ex: NOEL2026, LEV-...) ou événement..."
+                    placeholder="Rechercher un code ou événement…"
                     value={couponSearch}
                     onChange={(e) => setCouponSearch(e.target.value)}
-                    className="w-full bg-[#FAF7F2] dark:bg-[#201216] border border-[#541B28]/20 dark:border-[#C7A66A]/30 rounded-xl pl-9 pr-3 py-2 text-xs text-[#23181A] dark:text-[#FAF7F2] focus:outline-none focus:border-[#C7A66A]"
+                    className="atelier-input pl-7 text-xs"
                   />
                 </div>
-
-                <div className="flex gap-1.5 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+                <div className="flex gap-5">
                   {[
                     { id: "all", label: `Tous (${couponsList.length})` },
                     { id: "active", label: `Actifs (${activeCouponsCount})` },
@@ -1366,12 +1353,14 @@ export default function AdminDashboardPage() {
                   ].map((filterTab) => (
                     <button
                       key={filterTab.id}
+                      type="button"
                       onClick={() => setCouponFilter(filterTab.id as any)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                      className={cn(
+                        "text-xs uppercase tracking-[0.12em] pb-1 border-b transition-colors cursor-pointer",
                         couponFilter === filterTab.id
-                          ? "bg-[#541B28] text-[#FAF7F2] shadow-xs"
-                          : "bg-[#FAF7F2] dark:bg-[#201216] text-[#5A4B4E] dark:text-[#D8CCD0] hover:text-[#541B28] border border-[#541B28]/15 dark:border-[#C7A66A]/20"
-                      }`}
+                          ? "border-[#C4A46A] text-[var(--ink-primary)]"
+                          : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                      )}
                     >
                       {filterTab.label}
                     </button>
@@ -1379,216 +1368,143 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Coupons Table */}
               {couponsList.length === 0 ? (
-                <div className="rounded-3xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 p-12 text-center shadow-sm">
-                  <Tag className="w-12 h-12 text-[#541B28]/40 mx-auto mb-3" />
-                  <h4 className="font-serif text-lg text-[#23181A] dark:text-[#FAF7F2] font-semibold mb-1">
-                    Aucun code promo créé
-                  </h4>
-                  <p className="text-xs text-[#756B6D] dark:text-[#C5A48A] max-w-md mx-auto mb-6">
-                    Créez votre premier code promotionnel avec QR code pour booster vos ventes festives et fidéliser vos clients.
-                  </p>
+                <div className="py-16 border border-dashed border-[var(--border-hairline)] text-center space-y-4">
+                  <Tag className="w-8 h-8 text-[var(--ink-muted)] mx-auto" strokeWidth={1.25} />
+                  <p className="font-display text-xl font-normal">Aucun code promo créé</p>
                   <button
+                    type="button"
                     onClick={() => setIsCreateCouponModalOpen(true)}
-                    className="px-6 py-2.5 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider transition-colors shadow-md inline-flex items-center gap-2"
+                    className="px-6 py-3 luxury-btn-primary text-[11px] cursor-pointer"
                   >
-                    <Plus className="w-4 h-4 text-[#DFC68B]" />
-                    <span>Créer le Premier Code Promo</span>
+                    Créer le premier code
                   </button>
                 </div>
               ) : filteredCoupons.length === 0 ? (
-                <div className="rounded-3xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 p-10 text-center shadow-sm">
-                  <p className="text-xs text-[#756B6D] dark:text-[#C5A48A]">
-                    Aucun code promo ne correspond au filtre &ldquo;{couponSearch}&rdquo;.
+                <div className="py-12 border border-dashed border-[var(--border-hairline)] text-center space-y-2">
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Aucun code ne correspond à &ldquo;{couponSearch}&rdquo;.
                   </p>
                   <button
+                    type="button"
                     onClick={() => {
                       setCouponSearch("");
                       setCouponFilter("all");
                     }}
-                    className="mt-3 text-xs text-[#541B28] dark:text-[#C7A66A] font-bold hover:underline"
+                    className="text-xs text-[var(--accent-brass)] underline underline-offset-4 cursor-pointer"
                   >
-                    Réinitialiser les filtres
+                    Réinitialiser
                   </button>
                 </div>
               ) : (
-                <div className="rounded-3xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 p-6 shadow-sm overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead>
-                      <tr className="text-[#756B6D] dark:text-[#C5A48A] uppercase tracking-wider border-b border-[#541B28]/10 dark:border-[#C7A66A]/20 pb-2 font-bold">
-                        <th className="pb-3">QR Scan</th>
-                        <th className="pb-3">Code &amp; Intitulé</th>
-                        <th className="pb-3">Remise Accordée</th>
-                        <th className="pb-3">Validité Temporelle</th>
-                        <th className="pb-3">Quota Utilisations</th>
-                        <th className="pb-3">Statut</th>
-                        <th className="pb-3 text-right">Actions</th>
+                <div className="overflow-x-auto border border-[var(--border-hairline)]">
+                  <table className="w-full text-xs sm:text-sm text-left">
+                    <thead className="bg-[var(--bg-surface)] text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                      <tr>
+                        <th className="py-3.5 px-4 font-medium">QR</th>
+                        <th className="py-3.5 px-4 font-medium">Code</th>
+                        <th className="py-3.5 px-4 font-medium">Remise</th>
+                        <th className="py-3.5 px-4 font-medium">Validité</th>
+                        <th className="py-3.5 px-4 font-medium">Quota</th>
+                        <th className="py-3.5 px-4 font-medium">Statut</th>
+                        <th className="py-3.5 px-4 font-medium text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#541B28]/5 dark:divide-white/5">
+                    <tbody className="divide-y divide-[var(--border-hairline)]">
                       {filteredCoupons.map((coupon) => {
                         const remaining = getRemainingTimeLabel(coupon);
                         const isExpired =
                           (coupon.expiresAt && new Date(coupon.expiresAt).getTime() < Date.now()) ||
                           (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses);
-
                         const usagePercent =
                           coupon.maxUses === null ? 0 : Math.min(100, (coupon.usedCount / coupon.maxUses) * 100);
 
                         return (
-                          <tr key={coupon.id} className="hover:bg-[#FAF7F2] dark:hover:bg-[#201216]/60 transition-colors">
-                            {/* QR Thumbnail */}
-                            <td className="py-3">
+                          <tr key={coupon.id} className="hover:bg-[var(--bg-surface)]/50">
+                            <td className="py-3 px-4">
                               <button
+                                type="button"
                                 onClick={() => handleOpenPrintCoupon(coupon)}
-                                title="Cliquer pour voir et imprimer le bon cadeau"
-                                className="w-12 h-12 rounded-lg overflow-hidden border border-[#541B28]/20 dark:border-[#C7A66A]/30 bg-white p-1 relative shrink-0 hover:scale-105 transition-transform"
+                                title="Voir et imprimer"
+                                className="w-11 h-11 border border-[var(--border-hairline)] bg-white p-1 shrink-0 cursor-pointer"
                               >
                                 {coupon.qrDataUrl ? (
                                   // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={coupon.qrDataUrl}
-                                    alt={`QR ${coupon.code}`}
-                                    className="w-full h-full object-contain"
-                                  />
+                                  <img src={coupon.qrDataUrl} alt={`QR ${coupon.code}`} className="w-full h-full object-contain" />
                                 ) : (
-                                  <QrCode className="w-full h-full text-stone-300" />
+                                  <QrCode className="w-full h-full text-stone-400" />
                                 )}
                               </button>
                             </td>
-
-                            {/* Code & Title */}
-                            <td className="py-3">
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono text-sm font-black text-[#541B28] dark:text-[#C7A66A] tracking-wider">
-                                  {coupon.code}
-                                </span>
-                                {coupon.targetEventTitle && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#541B28]/10 text-[#541B28] dark:bg-[#C7A66A]/15 dark:text-[#C7A66A] border border-[#541B28]/20 dark:border-[#C7A66A]/30">
-                                    {coupon.targetEventTitle}
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[11px] text-[#756B6D] dark:text-[#C5A48A] block truncate max-w-xs mt-0.5">
+                            <td className="py-3 px-4">
+                              <span className="font-mono text-sm text-[var(--accent-brass)] tracking-[0.08em] block">
+                                {coupon.code}
+                              </span>
+                              <span className="text-[11px] text-[var(--ink-muted)] truncate max-w-xs block">
                                 {coupon.description}
                               </span>
                             </td>
-
-                            {/* Remise */}
-                            <td className="py-3">
-                              <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-bold bg-[#541B28] text-white">
-                                {coupon.discountType === "percent"
-                                  ? `-${coupon.discountValue}%`
-                                  : `-${coupon.discountValue.toFixed(3)} TND`}
-                              </span>
-                              {coupon.minSpendTND > 0 && (
-                                <span className="text-[10px] text-[#756B6D] dark:text-[#C5A48A] block mt-1">
-                                  Dès {coupon.minSpendTND} TND
-                                </span>
-                              )}
+                            <td className="py-3 px-4 tabular-nums">
+                              {coupon.discountType === "percent"
+                                ? `-${coupon.discountValue}%`
+                                : `-${coupon.discountValue.toFixed(3)} TND`}
                             </td>
-
-                            {/* Temporal validity */}
-                            <td className="py-3">
-                              <span
-                                className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                                  isExpired
-                                    ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                                    : remaining.includes("heure") || remaining.includes("jour")
-                                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold"
-                                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                }`}
-                              >
+                            <td className="py-3 px-4 text-xs text-[var(--ink-muted)]">
+                              <span className="inline-flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
                                 {remaining}
                               </span>
-                              {coupon.expiresAt && (
-                                <span className="text-[10px] text-stone-400 block mt-1">
-                                  Jusqu&apos;au {new Date(coupon.expiresAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
-                                </span>
+                            </td>
+                            <td className="py-3 px-4 text-xs tabular-nums">
+                              <span>
+                                {coupon.usedCount} / {coupon.maxUses === null ? "∞" : coupon.maxUses}
+                              </span>
+                              {coupon.maxUses !== null && (
+                                <div className="w-20 h-[2px] bg-[var(--border-hairline)] mt-1">
+                                  <div className="h-full bg-[#C4A46A]" style={{ width: `${usagePercent}%` }} />
+                                </div>
                               )}
                             </td>
-
-                            {/* Usage Quota */}
-                            <td className="py-3">
-                              <div className="space-y-1">
-                                <div className="flex items-center justify-between text-[11px]">
-                                  <span className="font-semibold text-[#23181A] dark:text-[#FAF7F2]">
-                                    {coupon.usedCount}
-                                  </span>
-                                  <span className="text-stone-400">
-                                    / {coupon.maxUses === null ? "Illimité" : `${coupon.maxUses} max`}
-                                  </span>
-                                </div>
-                                {coupon.maxUses !== null && (
-                                  <div className="w-24 h-1.5 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
-                                    <div
-                                      className={`h-full rounded-full transition-all ${
-                                        usagePercent >= 100
-                                          ? "bg-rose-500"
-                                          : usagePercent >= 75
-                                          ? "bg-amber-500"
-                                          : "bg-emerald-500"
-                                      }`}
-                                      style={{ width: `${usagePercent}%` }}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Status */}
-                            <td className="py-3">
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                  !coupon.isActive
-                                    ? "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400"
-                                    : isExpired
-                                    ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
-                                    : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                                }`}
-                              >
+                            <td className="py-3 px-4">
+                              <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] border border-[var(--border-strong)]">
                                 {!coupon.isActive ? "En pause" : isExpired ? "Expiré" : "Actif"}
                               </span>
                             </td>
-
-                            {/* Actions */}
-                            <td className="py-3 text-right">
+                            <td className="py-3 px-4 text-right">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
+                                  type="button"
                                   onClick={() => handleCopyCouponLink(coupon.code)}
-                                  className="p-1.5 rounded-lg bg-[#FAF7F2] dark:bg-[#201216] hover:bg-[#541B28] text-[#541B28] hover:text-white dark:text-[#FAF7F2] transition-colors border border-[#541B28]/20 dark:border-[#C7A66A]/30"
-                                  title="Copier le lien direct avec QR"
+                                  className="p-2 border border-[var(--border-hairline)] hover:border-[#C4A46A] cursor-pointer"
+                                  title="Copier le lien QR"
                                 >
                                   {copiedCouponCode === coupon.code ? (
-                                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                    <Check className="w-3.5 h-3.5 text-emerald-400" />
                                   ) : (
                                     <Copy className="w-3.5 h-3.5" />
                                   )}
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => handleOpenPrintCoupon(coupon)}
-                                  className="p-1.5 rounded-lg bg-[#FAF7F2] dark:bg-[#201216] hover:bg-[#541B28] text-[#541B28] hover:text-white dark:text-[#FAF7F2] transition-colors border border-[#541B28]/20 dark:border-[#C7A66A]/30"
-                                  title="Imprimer le bon cadeau privilège"
+                                  className="p-2 border border-[var(--border-hairline)] hover:border-[#C4A46A] cursor-pointer"
+                                  title="Imprimer le bon"
                                 >
                                   <Printer className="w-3.5 h-3.5" />
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => handleToggleCouponActive(coupon.id)}
-                                  className={`p-1.5 rounded-lg transition-colors border ${
-                                    coupon.isActive
-                                      ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 hover:bg-amber-100 border-emerald-300"
-                                      : "bg-stone-100 dark:bg-stone-800 text-stone-500 hover:bg-emerald-100 border-stone-300"
-                                  }`}
+                                  className="p-2 border border-[var(--border-hairline)] hover:border-[#C4A46A] cursor-pointer"
                                   title={coupon.isActive ? "Mettre en pause" : "Activer"}
                                 >
                                   <Power className="w-3.5 h-3.5" />
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => handleDeleteCoupon(coupon.id, coupon.code)}
-                                  className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-700 text-rose-700 hover:text-white transition-colors border border-rose-200 dark:border-rose-900"
-                                  title="Supprimer ce code promo"
+                                  className="p-2 border border-[var(--border-hairline)] hover:border-rose-500 hover:text-rose-400 cursor-pointer"
+                                  title="Supprimer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1606,193 +1522,126 @@ export default function AdminDashboardPage() {
 
           {/* TAB: SEASONAL EVENTS & VISUAL EFFECTS */}
           {activeTab === "events" && (
-            <div className="space-y-6 animate-in fade-in">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-8 animate-in fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                  <h3 className="font-serif text-2xl text-[#23181A] dark:text-[#FAF7F2] font-semibold">
-                    Campagnes Événementielles &amp; Ambiance Féerique
-                  </h3>
-                  <p className="text-xs text-[#756B6D] dark:text-[#C5A48A] mt-0.5">
-                    Pilotez les célébrations de l&apos;année (Fin d&apos;Année, Printemps, Nuits d&apos;Orient...) avec chute de neige givrée, pétales ou étoiles sur l&apos;ensemble du site.
+                  <h2 className="font-display text-3xl font-normal">
+                    Campagnes saisonnières
+                  </h2>
+                  <p className="text-xs text-[var(--ink-muted)] mt-1">
+                    Bannières et particules atmosphériques sur l&apos;ensemble de la boutique.
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={handleOpenCreateEvent}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#541B28] to-[#6E2435] hover:brightness-110 text-[#FAF7F2] text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md active:scale-98"
+                  className="px-5 py-2.5 luxury-btn-primary text-[11px] cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 text-[#DFC68B]" />
-                  <span>Nouvel Événement Saisonnier</span>
+                  <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Nouvel événement</span>
                 </button>
               </div>
 
-              {/* Active Event Spotlight Hero Card */}
               {activeSeasonalEvent ? (
-                <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#3B111A] via-[#541B28] to-[#250910] text-white border-2 border-[#C7A66A]/40 shadow-2xl relative overflow-hidden">
-                  <div className="absolute right-0 top-0 w-96 h-96 bg-[#C7A66A]/10 rounded-full blur-3xl pointer-events-none" />
-
-                  <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-                    <div className="space-y-3 max-w-2xl">
-                      <div className="flex items-center gap-2">
-                        <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#C7A66A] text-[#23181A] shadow-md flex items-center gap-1.5">
-                          {activeSeasonalEvent.visualEffect === "snow" && <span>❄️ Effet Chute de Neige Actif</span>}
-                          {activeSeasonalEvent.visualEffect === "petals" && <span>🌸 Effet Pétales Actif</span>}
-                          {activeSeasonalEvent.visualEffect === "stardust" && <span>✨ Effet Étoiles Actif</span>}
-                          {activeSeasonalEvent.visualEffect === "none" && <span>Bannière Active</span>}
-                        </span>
-                        <span className="text-xs text-[#DFC68B] font-mono">
-                          • Intensité {activeSeasonalEvent.effectIntensity.toUpperCase()}
-                        </span>
-                      </div>
-
-                      <h2 className="font-serif text-3xl sm:text-4xl font-extrabold tracking-wide text-white">
-                        {activeSeasonalEvent.title}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-[#FAF7F2]/85 leading-relaxed">
-                        {activeSeasonalEvent.description}
+                <div className="p-8 border border-[#C4A46A]/45 bg-[#3A101A] text-[#F4F0E8] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  <div className="space-y-3 max-w-2xl">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-[#DEC694] block">
+                      Campagne en direct — effet {activeSeasonalEvent.visualEffect} ({activeSeasonalEvent.effectIntensity})
+                    </span>
+                    <h3 className="font-display text-3xl sm:text-4xl font-normal">
+                      {activeSeasonalEvent.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#E4DBD0] leading-relaxed">
+                      {activeSeasonalEvent.description}
+                    </p>
+                    {activeSeasonalEvent.promoCode && (
+                      <p className="font-mono text-xs text-[#DEC694]">
+                        Code lié : {activeSeasonalEvent.promoCode}
                       </p>
-
-                      <div className="flex flex-wrap items-center gap-3 pt-2">
-                        {activeSeasonalEvent.promoCode && (
-                          <div className="px-3 py-1.5 rounded-xl bg-black/40 border border-[#C7A66A]/50 text-xs font-mono">
-                            Code lié: <strong className="text-[#C7A66A] tracking-wider">{activeSeasonalEvent.promoCode}</strong>
-                          </div>
-                        )}
-                        {activeSeasonalEvent.discountHighlight && (
-                          <span className="text-xs text-[#DFC68B] font-semibold">
-                            {activeSeasonalEvent.discountHighlight}
-                          </span>
-                        )}
-                        {activeSeasonalEvent.showTopBanner && (
-                          <span className="text-[11px] text-emerald-300 bg-emerald-900/40 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-                            Bandeau festif affiché
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Actions on Active Event */}
-                    <div className="flex flex-col sm:flex-row lg:flex-col gap-3 w-full lg:w-auto">
-                      <button
-                        onClick={() => handleToggleEventActive(activeSeasonalEvent.id)}
-                        className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
-                      >
-                        <Power className="w-4 h-4 text-emerald-400" />
-                        <span>Mettre en Pause l&apos;Événement</span>
-                      </button>
-                      <button
-                        onClick={() => handleOpenEditEvent(activeSeasonalEvent)}
-                        className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#C7A66A] to-[#DFBA73] text-[#23181A] text-xs font-bold uppercase tracking-wider transition-all shadow-md hover:brightness-105 flex items-center justify-center gap-2"
-                      >
-                        <Pencil className="w-4 h-4" />
-                        <span>Modifier la Campagne</span>
-                      </button>
-                    </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleEventActive(activeSeasonalEvent.id)}
+                      className="px-5 py-3 border border-white/30 hover:bg-white/10 text-xs uppercase tracking-[0.14em] transition-colors cursor-pointer"
+                    >
+                      Mettre en pause
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditEvent(activeSeasonalEvent)}
+                      className="px-5 py-3 bg-[#F4F0E8] text-[#0B0A09] text-xs uppercase tracking-[0.14em] font-medium hover:bg-[#DEC694] transition-colors cursor-pointer"
+                    >
+                      Modifier
+                    </button>
                   </div>
                 </div>
               ) : (
-                <div className="p-8 rounded-3xl bg-white dark:bg-[#160D10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 text-center space-y-3">
-                  <Snowflake className="w-12 h-12 text-[#541B28]/40 mx-auto" />
-                  <h4 className="font-serif text-lg font-semibold text-[#23181A] dark:text-[#FAF7F2]">
-                    Aucune campagne événementielle active
-                  </h4>
-                  <p className="text-xs text-[#756B6D] dark:text-[#C5A48A] max-w-md mx-auto">
-                    Activez ci-dessous une campagne pour habiller immédiatement la boutique de neige givrée, pétales ou étoiles.
+                <div className="py-12 border border-dashed border-[var(--border-hairline)] text-center space-y-2">
+                  <Snowflake className="w-7 h-7 text-[var(--ink-muted)] mx-auto" strokeWidth={1.25} />
+                  <p className="font-display text-xl font-normal">Aucune campagne active</p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Activez un thème ci-dessous pour habiller la boutique.
                   </p>
                 </div>
               )}
 
-              {/* All Events Catalog Grid */}
-              <div className="space-y-4">
-                <h4 className="font-serif text-lg font-semibold text-[#23181A] dark:text-[#FAF7F2]">
-                  Catalogue des Thèmes Saisonnier ({eventsList.length})
-                </h4>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {eventsList.map((ev) => {
-                    return (
-                      <div
-                        key={ev.id}
-                        className={`p-6 rounded-3xl border transition-all ${
-                          ev.isActive
-                            ? "bg-white dark:bg-[#1C1014] border-[#C7A66A] shadow-lg ring-1 ring-[#C7A66A]"
-                            : "bg-white dark:bg-[#160D10] border-[#541B28]/15 dark:border-[#C7A66A]/20 opacity-85 hover:opacity-100"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-3">
-                          <span
-                            className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5"
-                            style={{
-                              backgroundColor: `${ev.themeColor}20`,
-                              color: ev.themeColor,
-                              border: `1px solid ${ev.themeColor}50`,
-                            }}
-                          >
-                            {ev.visualEffect === "snow" && <span>❄️ Neige</span>}
-                            {ev.visualEffect === "petals" && <span>🌸 Pétales</span>}
-                            {ev.visualEffect === "stardust" && <span>✨ Étoiles</span>}
-                            {ev.visualEffect === "none" && <span>🚫 Standard</span>}
-                            <span>• {ev.badgeText}</span>
-                          </span>
-
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              ev.isActive
-                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                                : "bg-stone-500/10 text-stone-500"
-                            }`}
-                          >
-                            {ev.isActive ? "Actif sur le site" : "Inactif"}
-                          </span>
-                        </div>
-
-                        <h4 className="font-serif text-lg font-bold text-[#23181A] dark:text-[#FAF7F2] mb-1">
-                          {ev.title}
-                        </h4>
-                        <p className="text-xs text-[#756B6D] dark:text-[#C5A48A] mb-4 line-clamp-2">
-                          {ev.description}
-                        </p>
-
-                        {ev.promoCode && (
-                          <div className="mb-4 p-2 rounded-xl bg-[#FAF7F2] dark:bg-[#201216] border border-[#541B28]/10 dark:border-[#C7A66A]/20 text-[11px] flex items-center justify-between">
-                            <span className="text-[#756B6D] dark:text-[#C5A48A]">Code promo associé :</span>
-                            <span className="font-mono font-bold text-[#541B28] dark:text-[#C7A66A]">
-                              {ev.promoCode}
-                            </span>
-                          </div>
-                        )}
-
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/5 dark:border-white/5">
-                          <button
-                            onClick={() => handleToggleEventActive(ev.id)}
-                            className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
-                              ev.isActive
-                                ? "bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300"
-                                : "bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] shadow-sm"
-                            }`}
-                          >
-                            {ev.isActive ? "Désactiver" : "Activer sur le site"}
-                          </button>
-                          <button
-                            onClick={() => handleOpenEditEvent(ev)}
-                            className="p-2 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-[#541B28] dark:text-[#FAF7F2]"
-                            title="Modifier"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          {ev.id.startsWith("event-custom-") && (
-                            <button
-                              onClick={() => handleDeleteEvent(ev.id, ev.title)}
-                              className="p-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50"
-                              title="Supprimer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {eventsList.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className={cn(
+                      "p-6 border bg-[var(--bg-surface)] flex flex-col justify-between gap-6",
+                      ev.isActive ? "border-[#C4A46A]" : "border-[var(--border-hairline)]"
+                    )}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.14em]">
+                        <span className="text-[var(--accent-brass)]">
+                          {ev.visualEffect} — {ev.badgeText}
+                        </span>
+                        <span className="text-[var(--ink-muted)]">
+                          {ev.isActive ? "Actif" : "Inactif"}
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
+                      <h4 className="font-display text-2xl font-normal">{ev.title}</h4>
+                      <p className="text-xs text-[var(--ink-muted)] line-clamp-2">{ev.description}</p>
+                      {ev.promoCode && (
+                        <p className="font-mono text-xs text-[var(--ink-secondary)] pt-1">
+                          Code : {ev.promoCode}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 pt-4 border-t border-[var(--border-hairline)]">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleEventActive(ev.id)}
+                        className="flex-1 py-2.5 luxury-btn-secondary text-[11px] cursor-pointer"
+                      >
+                        {ev.isActive ? "Désactiver" : "Activer"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditEvent(ev)}
+                        aria-label={`Modifier ${ev.title}`}
+                        className="p-2.5 border border-[var(--border-hairline)] hover:border-[#C4A46A] cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      {ev.id.startsWith("event-custom-") && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEvent(ev.id, ev.title)}
+                          aria-label={`Supprimer ${ev.title}`}
+                          className="p-2.5 border border-[var(--border-hairline)] hover:border-rose-500 hover:text-rose-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -1800,78 +1649,69 @@ export default function AdminDashboardPage() {
           {/* TAB 4: RESELLERS VALIDATION */}
           {activeTab === "resellers" && (
             <div className="space-y-6 animate-in fade-in">
-              <h3 className="font-serif text-2xl text-[#23181A] font-semibold">Validation des Ventes & Commissions Revendeurs</h3>
-              <p className="text-xs text-[#756B6D]">
-                Règle: Les commissions ne sont payables qu&apos;après validation administrative de la preuve d&apos;achat et contrôle d&apos;absence de doublon.
-              </p>
+              <div className="space-y-1">
+                <h2 className="font-display text-3xl font-normal">
+                  Validation revendeurs
+                </h2>
+                <p className="text-xs text-[var(--ink-muted)]">
+                  Les commissions ne sont payables qu&apos;après validation administrative de la preuve d&apos;achat.
+                </p>
+              </div>
 
               {resellerSales.length === 0 ? (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-12 text-center shadow-sm">
-                  <Users className="w-12 h-12 text-[#541B28]/40 mx-auto mb-3" />
-                  <h4 className="font-serif text-lg text-[#23181A] font-semibold mb-1">
-                    Aucune déclaration de vente revendeur
-                  </h4>
-                  <p className="text-xs text-[#756B6D] max-w-md mx-auto">
-                    Les revendeurs accrédités peuvent déclarer leurs ventes via le portail Revendeur. Les demandes apparaîtront ici pour arbitrage.
-                  </p>
+                <div className="py-16 border border-dashed border-[var(--border-hairline)] text-center space-y-2">
+                  <Users className="w-8 h-8 text-[var(--ink-muted)] mx-auto" strokeWidth={1.25} />
+                  <p className="font-display text-xl font-normal">Aucune déclaration en attente</p>
                 </div>
               ) : (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-6 shadow-sm overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead>
-                      <tr className="text-[#756B6D] uppercase tracking-wider border-b border-[#541B28]/10 pb-2 font-bold">
-                        <th className="pb-3">Revendeur</th>
-                        <th className="pb-3">Rang</th>
-                        <th className="pb-3">Réf Commande</th>
-                        <th className="pb-3">Produit Vendu</th>
-                        <th className="pb-3">Commission Prévue</th>
-                        <th className="pb-3">Statut</th>
-                        <th className="pb-3">Décision</th>
+                <div className="overflow-x-auto border border-[var(--border-hairline)]">
+                  <table className="w-full text-xs sm:text-sm text-left">
+                    <thead className="bg-[var(--bg-surface)] text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                      <tr>
+                        <th className="py-3.5 px-4 font-medium">Revendeur</th>
+                        <th className="py-3.5 px-4 font-medium">Rang</th>
+                        <th className="py-3.5 px-4 font-medium">Réf.</th>
+                        <th className="py-3.5 px-4 font-medium">Produit</th>
+                        <th className="py-3.5 px-4 font-medium">Commission</th>
+                        <th className="py-3.5 px-4 font-medium">Statut</th>
+                        <th className="py-3.5 px-4 font-medium">Décision</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#541B28]/5">
+                    <tbody className="divide-y divide-[var(--border-hairline)]">
                       {resellerSales.map((sale) => (
-                        <tr key={sale.id} className="hover:bg-[#FAF7F2]">
-                          <td className="py-3 text-[#23181A] font-semibold">{sale.resellerName}</td>
-                          <td className="py-3">
-                            <span className="px-2 py-0.5 rounded bg-[#FAF7F2] text-[#434B36] border border-[#434B36]/30 text-[10px] font-bold">
-                              {sale.rank}
-                            </span>
-                          </td>
-                          <td className="py-3 font-mono text-[#541B28] font-bold">{sale.orderRef}</td>
-                          <td className="py-3 text-[#5A4B4E]">{sale.product}</td>
-                          <td className="py-3 font-serif text-[#541B28] font-bold">{formatTND(sale.commissionTND)}</td>
-                          <td className="py-3">
-                            <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold ${
-                              sale.status === "Approuvée"
-                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                : sale.status === "Rejetée"
-                                ? "bg-rose-50 text-rose-800 border border-rose-200"
-                                : "bg-amber-50 text-amber-800 border border-amber-200"
-                            }`}>
+                        <tr key={sale.id} className="hover:bg-[var(--bg-surface)]/50">
+                          <td className="py-3.5 px-4">{sale.resellerName}</td>
+                          <td className="py-3.5 px-4 text-xs text-[var(--ink-muted)]">{sale.rank}</td>
+                          <td className="py-3.5 px-4 font-mono text-xs text-[var(--accent-brass)]">{sale.orderRef}</td>
+                          <td className="py-3.5 px-4 text-xs">{sale.product}</td>
+                          <td className="py-3.5 px-4 tabular-nums font-medium">{formatTND(sale.commissionTND)}</td>
+                          <td className="py-3.5 px-4">
+                            <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] border border-[var(--border-strong)]">
                               {sale.status}
                             </span>
                           </td>
-                          <td className="py-3">
+                          <td className="py-3.5 px-4">
                             {sale.status === "En Attente" || sale.status === "En Attente de Revue" ? (
                               <div className="flex gap-2">
                                 <button
+                                  type="button"
                                   onClick={() => handleApproveResellerSale(sale.id)}
-                                  className="p-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800"
-                                  title="Approuver la commission"
+                                  className="p-1.5 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+                                  title="Approuver"
                                 >
-                                  <Check className="w-4 h-4" />
+                                  <Check className="w-3.5 h-3.5" />
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => handleRejectResellerSale(sale.id)}
-                                  className="p-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800"
+                                  className="p-1.5 border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                                   title="Rejeter"
                                 >
-                                  <X className="w-4 h-4" />
+                                  <X className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-[10px] text-[#756B6D]">Traité ({sale.status})</span>
+                              <span className="text-[11px] text-[var(--ink-muted)]">Traité</span>
                             )}
                           </td>
                         </tr>
@@ -1886,21 +1726,27 @@ export default function AdminDashboardPage() {
           {/* TAB 5: LUCK & WHEEL CONFIG */}
           {activeTab === "luck" && (
             <div className="space-y-6 animate-in fade-in">
-              <h3 className="font-serif text-2xl text-[#23181A] font-semibold">Configuration des Vagues de la Roue du Destin</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <h2 className="font-display text-3xl font-normal">
+                Paliers de la Roue du Destin
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
                 {[
-                  { tier: "Normal Wave", range: "1 à 100 Luck", topReward: "50 à 100 Points Fidélité / Échantillon 5ml", bg: "bg-white" },
-                  { tier: "Fire Wave", range: "101 à 1,000 Luck", topReward: "Coupon -20% / Bon 30 TND / Coffret 3 Échantillons", bg: "bg-rose-50/40" },
-                  { tier: "Royal Wave", range: "1,001 à 7,776 Luck", topReward: "Flacon 50ml Offert / Bon 80 TND Royal / Coupon -35%", bg: "bg-amber-50/40" },
-                  { tier: "Admin Wave", range: "7,777 Luck (Cap)", topReward: "Trésor Lévania : 2 Flacons 100ml + Coffret Cylindrique Doré", bg: "bg-gradient-to-r from-[#3B121C] to-[#541B28] text-[#FAF7F2]" },
-                ].map((t, idx) => (
-                  <div key={idx} className={`p-6 rounded-3xl border border-[#541B28]/20 shadow-sm ${t.bg}`}>
-                    <span className="text-xs uppercase tracking-widest font-bold block mb-1">
-                      {t.tier}
+                  { tier: "Normal Wave", range: "1 à 100 Luck", topReward: "50 à 100 points fidélité / échantillon 5ml" },
+                  { tier: "Fire Wave", range: "101 à 1 000 Luck", topReward: "Coupon -20% / bon 30 TND / coffret 3 échantillons" },
+                  { tier: "Royal Wave", range: "1 001 à 7 776 Luck", topReward: "Flacon 50ml offert / bon 80 TND / coupon -35%" },
+                  { tier: "Admin Wave", range: "7 777 Luck (plafond)", topReward: "2 flacons 100ml + écrin cylindrique doré" },
+                ].map((tier) => (
+                  <div key={tier.tier} className="bg-[var(--bg-surface)] p-8 space-y-2">
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-[var(--accent-brass)] block">
+                      {tier.tier}
                     </span>
-                    <h4 className="font-serif text-xl font-semibold mb-2">{t.range}</h4>
-                    <p className="text-xs opacity-80 mb-4">Lot phare : <strong>{t.topReward}</strong></p>
-                    <span className="text-[10px] font-bold text-emerald-600">Poids probabiliste verrouillé côté serveur</span>
+                    <h3 className="font-display text-3xl font-normal">{tier.range}</h3>
+                    <p className="text-xs sm:text-sm text-[var(--ink-secondary)]">
+                      Lot phare : {tier.topReward}
+                    </p>
+                    <p className="text-[11px] text-[var(--ink-muted)] pt-2">
+                      Pondération verrouillée côté serveur (/api/wheel).
+                    </p>
                   </div>
                 ))}
               </div>
@@ -1909,81 +1755,59 @@ export default function AdminDashboardPage() {
 
           {/* TAB 6: QR CODE & ARTISAN VIDEO MANAGER */}
           {activeTab === "qr" && (
-            <div className="space-y-6 animate-in fade-in">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-serif text-2xl text-[#23181A] font-semibold">
-                    Traçabilité Cryptographique &amp; Dédicaces Vidéo
-                  </h3>
-                  <p className="text-xs text-[#756B6D] mt-0.5">
-                    Chaque flacon commandé possède son propre jeton cryptographique QR scellé avec le nom nominatif du client et une vidéo artisanale attachée.
-                  </p>
-                </div>
+            <div className="space-y-8 animate-in fade-in">
+              <div>
+                <h2 className="font-display text-3xl font-normal">
+                  Certificats QR & dédicaces vidéo
+                </h2>
+                <p className="text-xs text-[var(--ink-muted)] mt-1">
+                  Chaque flacon scellé dispose d&apos;un jeton cryptographique unique vérifiable sur /p/[token].
+                </p>
               </div>
 
-              {/* Stats badges */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-white border border-[#541B28]/15 shadow-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-[#756B6D] font-bold block">
-                    Flacons Certifiés
-                  </span>
-                  <span className="font-serif text-2xl text-[#541B28] font-bold">
-                    {allCertificates.length}
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-white border border-[#541B28]/15 shadow-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-[#756B6D] font-bold block">
-                    Vidéos Attachées
-                  </span>
-                  <span className="font-serif text-2xl text-emerald-700 font-bold">
-                    {allCertificates.filter((c) => !!c.videoUrl).length}
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-white border border-[#541B28]/15 shadow-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-[#756B6D] font-bold block">
-                    En Attente de Vidéo
-                  </span>
-                  <span className="font-serif text-2xl text-amber-600 font-bold">
-                    {allCertificates.filter((c) => !c.videoUrl).length}
-                  </span>
-                </div>
-                <div className="p-4 rounded-2xl bg-white border border-[#541B28]/15 shadow-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-[#756B6D] font-bold block">
-                    Commandes Clients
-                  </span>
-                  <span className="font-serif text-2xl text-[#23181A] font-bold">
-                    {new Set(allCertificates.map((c) => c.orderNumber)).size}
-                  </span>
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]">
+                {[
+                  { label: "Flacons certifiés", val: allCertificates.length },
+                  { label: "Avec vidéo", val: allCertificates.filter((c) => !!c.videoUrl).length },
+                  { label: "Sans vidéo", val: allCertificates.filter((c) => !c.videoUrl).length },
+                  { label: "Commandes liées", val: new Set(allCertificates.map((c) => c.orderNumber)).size },
+                ].map((s) => (
+                  <div key={s.label} className="bg-[var(--bg-canvas)] p-5 space-y-1">
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block">
+                      {s.label}
+                    </span>
+                    <span className="font-display text-3xl font-normal tabular-nums">{s.val}</span>
+                  </div>
+                ))}
               </div>
 
-              {/* Search & Filter Bar */}
-              <div className="p-4 rounded-2xl bg-white border border-[#541B28]/15 flex flex-col md:flex-row items-center justify-between gap-3 shadow-xs">
-                <div className="relative w-full md:w-80">
-                  <Search className="w-4 h-4 text-[#756B6D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pb-4 border-b border-[var(--border-hairline)]">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
-                    placeholder="Rechercher par client, flacon, série LEV..."
+                    placeholder="Client, flacon ou n° de série…"
                     value={certSearch}
                     onChange={(e) => setCertSearch(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl pl-9 pr-3 py-2 text-xs text-[#23181A] focus:outline-none focus:border-[#541B28]"
+                    className="atelier-input pl-7 text-xs"
                   />
                 </div>
-
-                <div className="flex gap-1.5 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+                <div className="flex gap-5">
                   {[
                     { id: "all", label: `Tous (${allCertificates.length})` },
-                    { id: "with-video", label: `Avec Vidéo (${allCertificates.filter((c) => !!c.videoUrl).length})` },
-                    { id: "no-video", label: `Sans Vidéo (${allCertificates.filter((c) => !c.videoUrl).length})` },
+                    { id: "with-video", label: `Avec vidéo (${allCertificates.filter((c) => !!c.videoUrl).length})` },
+                    { id: "no-video", label: `Sans vidéo (${allCertificates.filter((c) => !c.videoUrl).length})` },
                   ].map((filterTab) => (
                     <button
                       key={filterTab.id}
+                      type="button"
                       onClick={() => setCertFilter(filterTab.id as any)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                      className={cn(
+                        "text-xs uppercase tracking-[0.12em] pb-1 border-b transition-colors cursor-pointer",
                         certFilter === filterTab.id
-                          ? "bg-[#541B28] text-[#FAF7F2] shadow-xs"
-                          : "bg-[#FAF7F2] text-[#5A4B4E] hover:text-[#541B28] border border-[#541B28]/15"
-                      }`}
+                          ? "border-[#C4A46A] text-[var(--ink-primary)]"
+                          : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                      )}
                     >
                       {filterTab.label}
                     </button>
@@ -1991,130 +1815,115 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Certificates List */}
               {allCertificates.length === 0 ? (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-12 text-center shadow-sm">
-                  <QrCode className="w-12 h-12 text-[#541B28]/40 mx-auto mb-3" />
-                  <h4 className="font-serif text-lg text-[#23181A] font-semibold mb-1">
-                    Aucun Certificat QR Flacon Généré
-                  </h4>
-                  <p className="text-xs text-[#756B6D] max-w-md mx-auto mb-6">
-                    Dès qu&apos;un client passe une commande sur la boutique, les QR codes nominatifs de chaque flacon sont automatiquement scellés ici.
-                  </p>
+                <div className="py-16 border border-dashed border-[var(--border-hairline)] text-center space-y-4">
+                  <QrCode className="w-8 h-8 text-[var(--ink-muted)] mx-auto" strokeWidth={1.25} />
+                  <p className="font-display text-xl font-normal">Aucun certificat QR généré</p>
                   {orders.length > 0 && (
                     <button
+                      type="button"
                       onClick={() => {
                         setSelectedOrderForBottles(orders[0]);
                         setIsOrderBottlesModalOpen(true);
                       }}
-                      className="px-6 py-2.5 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider transition-colors shadow-md inline-flex items-center gap-2"
+                      className="px-6 py-3 luxury-btn-primary text-[11px] cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4 text-[#DFC68B]" />
-                      <span>Générer pour la commande {orders[0].number}</span>
+                      Générer pour {orders[0].number}
                     </button>
                   )}
                 </div>
               ) : filteredCertificates.length === 0 ? (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-10 text-center shadow-sm">
-                  <p className="text-xs text-[#756B6D]">
-                    Aucun certificat ne correspond à votre recherche &ldquo;{certSearch}&rdquo;.
+                <div className="py-12 border border-dashed border-[var(--border-hairline)] text-center space-y-2">
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Aucun certificat pour &ldquo;{certSearch}&rdquo;.
                   </p>
                   <button
-                    onClick={() => { setCertSearch(""); setCertFilter("all"); }}
-                    className="mt-3 text-xs text-[#541B28] font-bold hover:underline"
+                    type="button"
+                    onClick={() => {
+                      setCertSearch("");
+                      setCertFilter("all");
+                    }}
+                    className="text-xs text-[var(--accent-brass)] underline underline-offset-4 cursor-pointer"
                   >
-                    Réinitialiser les filtres
+                    Réinitialiser
                   </button>
                 </div>
               ) : (
-                <div className="rounded-3xl bg-white border border-[#541B28]/15 p-6 shadow-sm overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead>
-                      <tr className="text-[#756B6D] uppercase tracking-wider border-b border-[#541B28]/10 pb-2 font-bold">
-                        <th className="pb-3">QR Flacon</th>
-                        <th className="pb-3">N° Série &amp; Jeton</th>
-                        <th className="pb-3">Client Dédié</th>
-                        <th className="pb-3">Flacon Commandé</th>
-                        <th className="pb-3">Réf Commande</th>
-                        <th className="pb-3">Vidéo Artisanale</th>
-                        <th className="pb-3 text-right">Actions</th>
+                <div className="overflow-x-auto border border-[var(--border-hairline)]">
+                  <table className="w-full text-xs sm:text-sm text-left">
+                    <thead className="bg-[var(--bg-surface)] text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                      <tr>
+                        <th className="py-3.5 px-4 font-medium">QR</th>
+                        <th className="py-3.5 px-4 font-medium">N° série</th>
+                        <th className="py-3.5 px-4 font-medium">Client</th>
+                        <th className="py-3.5 px-4 font-medium">Flacon</th>
+                        <th className="py-3.5 px-4 font-medium">Commande</th>
+                        <th className="py-3.5 px-4 font-medium">Vidéo</th>
+                        <th className="py-3.5 px-4 font-medium text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#541B28]/5">
+                    <tbody className="divide-y divide-[var(--border-hairline)]">
                       {filteredCertificates.map((cert) => (
-                        <tr key={cert.token} className="hover:bg-[#FAF7F2]">
-                          <td className="py-3">
-                            <div className="w-12 h-12 rounded-lg overflow-hidden border border-[#541B28]/20 bg-[#FAF7F2] relative shrink-0">
+                        <tr key={cert.token} className="hover:bg-[var(--bg-surface)]/50">
+                          <td className="py-3 px-4">
+                            <div className="w-11 h-11 border border-[var(--border-hairline)] bg-white p-0.5 relative">
                               {cert.qrDataUrl ? (
                                 <Image src={cert.qrDataUrl} alt="QR Code" fill className="object-contain" unoptimized />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <QrCode className="w-5 h-5 text-[#541B28]" />
-                                </div>
+                                <QrCode className="w-full h-full text-stone-400" />
                               )}
                             </div>
                           </td>
-                          <td className="py-3">
-                            <span className="font-mono text-xs font-bold text-[#541B28] block">
+                          <td className="py-3 px-4">
+                            <span className="font-mono text-xs text-[var(--accent-brass)] block">
                               {cert.serialNumber}
                             </span>
-                            <span className="font-mono text-[9px] text-[#756B6D] block">
-                              {cert.batchCode} &bull; {cert.bottlingDate}
+                            <span className="font-mono text-[10px] text-[var(--ink-muted)] block">
+                              {cert.batchCode}
                             </span>
                           </td>
-                          <td className="py-3">
-                            <span className="text-[#23181A] font-semibold block">
-                              {cert.customerName}
-                            </span>
-                            <span className="text-[10px] text-[#756B6D]">
-                              {cert.customerEmail || cert.customerPhone || "Client Nominatif"}
+                          <td className="py-3 px-4">
+                            <span className="block">{cert.customerName}</span>
+                            <span className="text-[11px] text-[var(--ink-muted)]">
+                              {cert.customerEmail || cert.customerPhone || "Nominatif"}
                             </span>
                           </td>
-                          <td className="py-3">
-                            <span className="text-[#23181A] font-medium block">
-                              {cert.productName}
-                            </span>
-                            <span className="text-[10px] text-[#541B28] font-bold">
-                              Format {cert.formatSize}
-                            </span>
+                          <td className="py-3 px-4 text-xs">
+                            <span className="block">{cert.productName}</span>
+                            <span className="text-[var(--ink-muted)]">{cert.formatSize}</span>
                           </td>
-                          <td className="py-3 font-mono text-[#5A4B4E]">
+                          <td className="py-3 px-4 font-mono text-xs text-[var(--ink-muted)]">
                             {cert.orderNumber}
                           </td>
-                          <td className="py-3">
+                          <td className="py-3 px-4 text-xs">
                             {cert.videoUrl ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] text-[#434B36] font-bold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                                <Film className="w-3 h-3 text-emerald-700" />
-                                <span>Vidéo Active</span>
-                              </span>
+                              <span className="text-emerald-400">Active</span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                                En attente vidéo
-                              </span>
+                              <span className="text-[var(--ink-muted)]">En attente</span>
                             )}
                           </td>
-                          <td className="py-3 text-right">
+                          <td className="py-3 px-4 text-right">
                             <div className="inline-flex items-center gap-1.5">
                               <button
+                                type="button"
                                 onClick={() => handleOpenBottleOrder(cert)}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#541B28] text-[#541B28] hover:text-[#FAF7F2] transition-colors border border-[#541B28]/20 flex items-center gap-1 text-[11px] font-semibold"
-                                title="Uploader ou modifier la vidéo pour ce flacon"
+                                className="px-2.5 py-1.5 border border-[var(--border-hairline)] hover:border-[#C4A46A] text-[11px] cursor-pointer"
                               >
-                                <Film className="w-3.5 h-3.5" />
-                                <span>Vidéo</span>
+                                Vidéo
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handlePrintSingleLabel(cert)}
-                                className="p-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#541B28] text-[#541B28] hover:text-white transition-colors border border-[#541B28]/20"
-                                title="Imprimer l'étiquette QR flacon"
+                                className="p-2 border border-[var(--border-hairline)] hover:border-[#C4A46A] cursor-pointer"
+                                title="Imprimer l'étiquette"
                               >
                                 <Printer className="w-3.5 h-3.5" />
                               </button>
                               <Link
                                 href={`/p/${cert.token}`}
                                 target="_blank"
-                                className="p-1.5 rounded-lg bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] transition-colors"
-                                title="Voir le certificat client en direct"
+                                className="p-2 border border-[#C4A46A]/50 text-[var(--accent-brass)] hover:bg-[#C4A46A] hover:text-[#0B0A09] transition-colors"
+                                title="Voir le certificat"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
                               </Link>

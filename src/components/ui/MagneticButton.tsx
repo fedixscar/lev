@@ -1,71 +1,52 @@
 "use client";
 
-import React, { useRef, useState, useCallback, useEffect } from "react";
+import React, { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-interface MagneticButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface MagneticButtonProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
-  strength?: number; // Pull strength (default: 0.25)
+  strength?: number;
   className?: string;
 }
 
 export function MagneticButton({
   children,
-  strength = 0.25,
+  strength = 0.22,
   className,
   ...props
 }: MagneticButtonProps) {
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isHovered, setIsHovered] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mediaQuery.matches);
-  }, []);
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (prefersReducedMotion || !btnRef.current) return;
-      const rect = btnRef.current.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-
-      const deltaX = (e.clientX - centerX) * strength;
-      const deltaY = (e.clientY - centerY) * strength;
-
-      setOffset({ x: deltaX, y: deltaY });
-    },
-    [strength, prefersReducedMotion]
-  );
-
-  const handlePointerEnter = () => {
-    setIsHovered(true);
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!ref.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const { left, top, width, height } = ref.current.getBoundingClientRect();
+    const x = (e.clientX - (left + width / 2)) * strength;
+    const y = (e.clientY - (top + height / 2)) * strength;
+    setPosition({ x, y });
   };
 
-  const handlePointerLeave = () => {
-    setIsHovered(false);
-    setOffset({ x: 0, y: 0 });
+  const handleMouseLeave = () => {
+    setPosition({ x: 0, y: 0 });
   };
 
   return (
-    <button
-      ref={btnRef}
-      onPointerMove={handlePointerMove}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
+    <div
+      ref={ref}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       style={{
-        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
-        transition: isHovered
-          ? "transform 0.12s ease-out"
-          : "transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
+        transform: `translate3d(${position.x}px, ${position.y}px, 0)`,
+        transition:
+          position.x === 0 && position.y === 0
+            ? "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)"
+            : "transform 0.12s ease-out",
       }}
-      className={cn("relative will-change-transform", className)}
+      className={cn("inline-block will-change-transform", className)}
       {...props}
     >
       {children}
-    </button>
+    </div>
   );
 }

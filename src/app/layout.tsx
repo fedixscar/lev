@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Cinzel, Plus_Jakarta_Sans, Amiri } from "next/font/google";
+import { Bodoni_Moda, Plus_Jakarta_Sans, Amiri } from "next/font/google";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
+const bodoni = Bodoni_Moda({
+  variable: "--font-bodoni",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
-
-const cinzel = Cinzel({
-  variable: "--font-cinzel",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -32,21 +26,30 @@ const amiri = Amiri({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://levania-parfums.com"),
-  title: "LÉVANIA PARFUMS — Haute Parfumerie & Luxury Fragrances",
-  description: "Discover the fragrance that moves with you. Artisanal perfumes, bespoke gift boxes, loyalty gamification, and an exclusive luxury olfactory experience.",
-  keywords: ["LÉVANIA", "Lévania Parfums", "Luxury Perfume", "Haute Parfumerie", "Tunisia", "Scent Finder", "Compose Your Box", "Wheel of Chance"],
+  title: "LÉVANIA — Haute Parfumerie & Extraits de Parfum",
+  description:
+    "Extraits de parfum façonnés à Nabeul, Tunisie. Flacons en verre cristallin, écrins cylindriques vert olive, diagnostic olfactif sur mesure et certificat d'authenticité QR.",
+  keywords: [
+    "LÉVANIA",
+    "Lévania Parfums",
+    "Haute Parfumerie",
+    "Extrait de Parfum",
+    "Tunisie",
+    "Nabeul",
+    "Parfum de Luxe",
+  ],
   openGraph: {
-    title: "LÉVANIA PARFUMS — Haute Parfumerie",
-    description: "Discover the fragrance that moves with you.",
-    images: ["/brand/bottle-and-cylinder.jpg"],
+    title: "LÉVANIA — Haute Parfumerie",
+    description: "L'architecture du sillage. Extraits sculptés en Tunisie.",
+    images: ["/brand/campaign-hero-bottle.jpg"],
     type: "website",
   },
 };
 
 import { AppProviders } from "@/context/Providers";
 import { AiConciergeModal } from "@/components/chat/AiConciergeModal";
-import { LanguageSwitcher } from "@/components/navigation/LanguageSwitcher";
 import { GlobalEventOverlay } from "@/components/effects/GlobalEventOverlay";
+import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 
 export default function RootLayout({
   children,
@@ -57,22 +60,25 @@ export default function RootLayout({
     <html
       lang="fr"
       suppressHydrationWarning
-      className={`${cinzel.variable} ${cormorant.variable} ${sans.variable} ${amiri.variable} h-full antialiased`}
+      className={`${bodoni.variable} ${sans.variable} ${amiri.variable} dark h-full antialiased`}
+      data-theme="dark"
     >
       <head>
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="dark light" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem('levania_theme');var m=window.matchMedia('(prefers-color-scheme: dark)').matches;if(s==='dark'||(!s&&m)){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';}else{document.documentElement.classList.remove('dark');document.documentElement.setAttribute('data-theme','light');document.documentElement.style.colorScheme='light';}var l=localStorage.getItem('levania_lang');if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl';document.documentElement.classList.add('rtl');}else if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';document.documentElement.classList.remove('rtl');}}catch(e){}})();`,
+            __html: `(function(){try{var s=localStorage.getItem('levania_theme');if(s==='light'){document.documentElement.classList.remove('dark');document.documentElement.setAttribute('data-theme','light');document.documentElement.style.colorScheme='light';}else{document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');document.documentElement.style.colorScheme='dark';}var l=localStorage.getItem('levania_lang');if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl';document.documentElement.classList.add('rtl');}else if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';document.documentElement.classList.remove('rtl');}}catch(e){}})();`,
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2] font-sans selection:bg-[#541B28] selection:text-[#FAF7F2] transition-colors duration-300">
+      <body className="min-h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] font-sans selection:bg-[#6A1D2E] selection:text-[#F4F0E8] transition-colors duration-300 atelier-grain">
         <AppProviders>
-          <GlobalEventOverlay />
-          {children}
-          <LanguageSwitcher variant="floating" />
-          <AiConciergeModal />
+          <SmoothScrollProvider>
+            <div id="levania-scroll-progress" className="scroll-progress-bar" aria-hidden="true" />
+            <GlobalEventOverlay />
+            {children}
+            <AiConciergeModal />
+          </SmoothScrollProvider>
         </AppProviders>
       </body>
     </html>

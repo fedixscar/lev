@@ -3,205 +3,362 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowLeft, RefreshCw, ShoppingBag, Check } from "lucide-react";
-import { GoldStarLozenge } from "@/components/ui/LuxuryIcons";
-import { PRODUCTS, getAllProducts } from "@/lib/catalogue";
+import { ArrowLeft, ArrowRight, RotateCcw, ShoppingBag } from "lucide-react";
+import { getAllProducts } from "@/lib/catalogue";
 import { Product, PerfumeAtmosphere } from "@/types";
-import { formatTND } from "@/lib/utils";
+import { formatTND, cn } from "@/lib/utils";
 import { useCart } from "@/context/CartContext";
 import { useNotification } from "@/context/NotificationContext";
-import { SignatureWave } from "@/components/brand/SignatureWave";
-import { WaveMonogram } from "@/components/brand/WaveMonogram";
 import { useLanguage } from "@/context/LanguageContext";
 import { getLocalizedProduct } from "@/lib/i18n/catalogueLocale";
-import { getAtmosphereConfig } from "@/lib/atmosphere";
-import { Zap, Crown, Gem, Heart, Sparkles } from "lucide-react";
+import { CAMPAIGN_MEDIA, resolveEditorialProductImage } from "@/lib/editorialMedia";
+
+interface OptionItem {
+  label: string;
+  value: string;
+  desc?: string;
+  image?: string;
+}
 
 interface QuestionStep {
   id: string;
   question: string;
   subtitle: string;
-  options: { label: string; value: string; desc?: string }[];
+  visualGrid?: boolean;
+  options: OptionItem[];
 }
 
 const QUESTIONS_BY_LOCALE: Record<"fr" | "ar" | "en", QuestionStep[]> = {
   fr: [
     {
-      id: "family",
-      question: "Quelles senteurs préférez-vous ?",
-      subtitle: "Choisissez l'univers qui vous correspond le plus.",
+      id: "atmosphere",
+      question: "Quelle atmosphère vous ressemble le plus ?",
+      subtitle: "Choisissez le monde visuel qui éveille immédiatement votre instinct.",
+      visualGrid: true,
       options: [
-        { label: "Ambrée & Chaude", value: "Amber", desc: "Ambre chaleureux, vanille douce, notes solaires" },
-        { label: "Boisée & Élégante", value: "Woody", desc: "Bois de cèdre, oud précieux, vétiver" },
-        { label: "Florale & Fraîche", value: "Floral", desc: "Fleur d'oranger, rose délicate, jasmin" },
-        { label: "Agrumes & Fraîcheur", value: "Citrus", desc: "Bergamote pétillante, citron d'Italie, mandarine" },
-        { label: "Épicée & Envoûtante", value: "Spicy", desc: "Safran oriental, cannelle douce, poivre noir" },
+        {
+          label: "Class",
+          value: "CLASS",
+          desc: "Marbre veiné, lumière calme et élégance intemporelle",
+          image: CAMPAIGN_MEDIA.atmosphereClass,
+        },
+        {
+          label: "Luxe",
+          value: "LUXE",
+          desc: "Ambre doré, velours noir et prestige souverain",
+          image: CAMPAIGN_MEDIA.heroBottle,
+        },
+        {
+          label: "Sauvage",
+          value: "SAUVAGE",
+          desc: "Orage marin, basalte humide et bois sombres",
+          image: CAMPAIGN_MEDIA.atmosphereSauvage,
+        },
+        {
+          label: "Féminine & Sexy",
+          value: "FÉMININE & SEXY",
+          desc: "Soie bordeaux, pétales de rose et fumée intime",
+          image: CAMPAIGN_MEDIA.atmosphereFeminine,
+        },
+      ],
+    },
+    {
+      id: "family",
+      question: "Vers quelles senteurs allez-vous naturellement ?",
+      subtitle: "La famille olfactive dominante de votre futur extrait.",
+      options: [
+        { label: "Ambrée & chaude", value: "Amber", desc: "Ambre solaire, vanille noire, résines douces" },
+        { label: "Boisée & profonde", value: "Woody", desc: "Oud, bois d'olivier, cèdre de l'Atlas" },
+        { label: "Florale & lumineuse", value: "Floral", desc: "Néroli, fleur d'oranger, rose de Damas" },
+        { label: "Agrumes & minérale", value: "Citrus", desc: "Bergamote, petitgrain, mandarine fraîche" },
+        { label: "Épicée & cuirée", value: "Spicy", desc: "Safran, poivre noir, cannelle subtile" },
       ],
     },
     {
       id: "intensity",
-      question: "Quelle intensité préférez-vous ?",
-      subtitle: "Du parfum discret et subtil au sillage très intense et remarqué.",
+      question: "Quelle présence souhaitez-vous laisser ?",
+      subtitle: "Du sillage de peau intime à l'empreinte magistrale.",
       options: [
-        { label: "Légère & Discrète", value: "Subtle", desc: "Un parfum intime, perceptible uniquement de près" },
-        { label: "Équilibrée & Élégante", value: "Balanced", desc: "Idéale au quotidien : présente sans être entêtante" },
-        { label: "Intense & Remarquée", value: "Intense", desc: "Un sillage remarquable qui tient toute la journée" },
-        { label: "Très Intense & Puissante", value: "Monumental", desc: "Extrait de parfum concentré, tenue exceptionnelle (18h+)" },
+        { label: "Discrète", value: "Subtle", desc: "Une signature proche de la peau" },
+        { label: "Équilibrée", value: "Balanced", desc: "Présente avec retenue du matin au soir" },
+        { label: "Intense", value: "Intense", desc: "Un sillage affirmé qui signe votre passage" },
+        { label: "Monumentale", value: "Monumental", desc: "Extrait pur à tenue 18h+" },
       ],
     },
     {
       id: "occasion",
-      question: "Pour quelle occasion recherchez-vous ce parfum ?",
-      subtitle: "Pour vous accompagner au quotidien ou pour marquer un événement.",
+      question: "Quand porterez-vous cette création ?",
+      subtitle: "Pour adapter la chaleur et la tenue du parfum.",
       options: [
-        { label: "Pour Tous les Jours", value: "daily", desc: "Votre parfum signature au bureau et en journée" },
-        { label: "Soirées & Événements", value: "gala", desc: "Mariages, dîners, réceptions et fêtes" },
-        { label: "Rendez-vous Romantiques", value: "romance", desc: "Sensuel, séduisant et captivant" },
-        { label: "À Offrir en Cadeau", value: "gift", desc: "Un cadeau d'exception avec écrin offert" },
-      ],
-    },
-    {
-      id: "atmosphere",
-      question: "Quelle atmosphère ou tempérament recherchez-vous ?",
-      subtitle: "L'émotion cinématographique dominante de votre flacon.",
-      options: [
-        { label: "CLASS — Élégant & Intemporel", value: "CLASS", desc: "Sophistication sobre, distinction aristocratique et harmonie pure" },
-        { label: "LUXE — Royal & Exclusif", value: "LUXE", desc: "Or solaire, ambre somptueux, prestige et opulence digne d'un palais" },
-        { label: "SAUVAGE — Puissant & Mystérieux", value: "SAUVAGE", desc: "Tempête marine, orage minéral, cuir ténébreux et force brute" },
-        { label: "FÉMININE & SEXY — Sensuel & Séducteur", value: "FÉMININE & SEXY", desc: "Fleurs nocturnes, vanille magnétique, volupté et sillage captivant" },
+        { label: "Au quotidien", value: "daily", desc: "Votre signature personnelle de jour" },
+        { label: "Soirées & galas", value: "gala", desc: "Réceptions, dîners et grandes occasions" },
+        { label: "Rendez-vous", value: "romance", desc: "Charnel, magnétique et enveloppant" },
+        { label: "En cadeau", value: "gift", desc: "Dans son écrin cylindrique vert olive" },
       ],
     },
     {
       id: "preferredNote",
-      question: "Avez-vous un ingrédient ou une note préférée ?",
-      subtitle: "L'odeur qui vous fait immédiatement craquer.",
+      question: "Une matière première qui vous captive ?",
+      subtitle: "L'ingrédient qui fait la différence sur votre peau.",
       options: [
-        { label: "Safran & Ambre Doré", value: "safran", desc: "Chaleureux, luxueux et gourmand" },
-        { label: "Bois d'Olivier & Notes Boisées", value: "olive", desc: "Naturel, noble et réconfortant" },
-        { label: "Fleur d'Oranger & Néroli", value: "neroli", desc: "Frais, lumineux et solaire (Nabeul)" },
-        { label: "Oud Impérial & Cuir", value: "oud", desc: "Caractère affirmé, profond et royal" },
-        { label: "Laissez-vous surprendre", value: "any", desc: "Ouvert à toutes les belles découvertes" },
-      ],
-    },
-  ],
-  ar: [
-    {
-      id: "family",
-      question: "ما هي الروائح والعوالم العطرية التي تفضلها؟",
-      subtitle: "اختر العائلة العطرية الأقرب إلى ذوقك وشخصيتك.",
-      options: [
-        { label: "عنبرية ودافئة", value: "Amber", desc: "عنبر دافئ، فانيليا فاخرة ونفحات شمسية جذابة" },
-        { label: "خشبية وأنيقة", value: "Woody", desc: "خشب الأرز، عود نقي ونفحات نجيل الهند" },
-        { label: "زهرية ومنعشة", value: "Floral", desc: "زهر البرتقال، ورد جوري وياسمين أبيض" },
-        { label: "حمضيات منعشة", value: "Citrus", desc: "برغموت فوار، ليمون متوسطي ومندرين" },
-        { label: "توابل شرقية آسرة", value: "Spicy", desc: "زعفران أصيل، قرفة ناعمة وفلفل أسود" },
-      ],
-    },
-    {
-      id: "intensity",
-      question: "ما هي قوة وفوحان العطر التي تبحث عنها؟",
-      subtitle: "من الرائحة الهادئة القريبة إلى الفوحان القوي الأخّاذ.",
-      options: [
-        { label: "خفيفة وهادئة", value: "Subtle", desc: "عطر حميمي ناعم يُشعر به عن قرب" },
-        { label: "متوازنة وأنيقة", value: "Balanced", desc: "مثالية للاستخدام اليومي دون إزعاج" },
-        { label: "قوية وبارزة", value: "Intense", desc: "فوحان واضح وحضور لافت يدوم كامل اليوم" },
-        { label: "مركزة واستثنائية", value: "Monumental", desc: "خلاصة عطرية نقية مع ثبات لا يُضاهى (18+ ساعة)" },
-      ],
-    },
-    {
-      id: "occasion",
-      question: "لأي مناسبة تختار هذا العطر؟",
-      subtitle: "ليرافقك في روتينك اليومي أو لتخليد لحظاتك الخاصة.",
-      options: [
-        { label: "لكل يوم والعمل", value: "daily", desc: "بصمتك العطرية الدائمة في المكتب ويومياتك" },
-        { label: "السهرات والمناسبات", value: "gala", desc: "الأعرس، العشاء الفاخر والاحتفالات الكبرى" },
-        { label: "لقاءات رومانسية خاصة", value: "romance", desc: "جذاب، حسي وساحر للقلوب" },
-        { label: "هدية قيمة لشخص مميز", value: "gift", desc: "هدية استثنائية في علبة أسطوانية فاخرة مجانية" },
-      ],
-    },
-    {
-      id: "atmosphere",
-      question: "ما هو الطابع والهالة التي تبحث عنها لعطرك؟",
-      subtitle: "الشعور السينمائي الطاغي الذي يمثلك ويعكس هيبتك وحضورك.",
-      options: [
-        { label: "CLASS — كلاس وأناقة خالدة", value: "CLASS", desc: "رقي أرستقراطي هادئ، توازن فاخر وتناسق لا تشوبه شائبة" },
-        { label: "LUXE — لوكس وفخامة ملكية", value: "LUXE", desc: "بريق الذهب والعنبر، هيبة الأمراء وثرى القصور العريقة" },
-        { label: "SAUVAGE — سوفاج وقوة عاصفة", value: "SAUVAGE", desc: "أمواج البحر الهادرة، رعود الليل وجاذبية الأخشاب الداكنة" },
-        { label: "FÉMININE & SEXY — أنثوي ومثير", value: "FÉMININE & SEXY", desc: "بتلات مخملية، فانيليا آسرة وأنوثة تأسر القلوب والأنفاس" },
-      ],
-    },
-    {
-      id: "preferredNote",
-      question: "هل لديك مكون أو نوتة عطرية مفضلة؟",
-      subtitle: "الرائحة التي تأسر حواسك من اللحظة الأولى.",
-      options: [
-        { label: "الزعفران والعنبر الذهبي", value: "safran", desc: "دفء، فخامة وجاذبية شرقية راقية" },
-        { label: "خشب الزيتون والنوتات الخشبية", value: "olive", desc: "أصالة طبيعية ونبل متوسطي" },
-        { label: "زهر البرتقال والنيرولي", value: "neroli", desc: "انتعاش مشرق ونقاء حدائق نابل" },
-        { label: "العود الملكي والجلد الفاخر", value: "oud", desc: "شخصية قوية وهيبة ملكية عميقة" },
-        { label: "دعني أكتشف المفاجأة", value: "any", desc: "منفتح على كل التجارب العطرية الاستثنائية" },
+        { label: "Safran & ambre doré", value: "safran", desc: "Chaleureux et lumineux" },
+        { label: "Bois d'olivier", value: "olive", desc: "Noble, sec et méditerranéen" },
+        { label: "Fleur d'oranger & néroli", value: "neroli", desc: "Pur et solaire, cueilli à Nabeul" },
+        { label: "Oud & cuir fumé", value: "oud", desc: "Ténébreux et royal" },
+        { label: "Carte blanche", value: "any", desc: "Laissez le diagnostic vous surprendre" },
       ],
     },
   ],
   en: [
     {
-      id: "family",
-      question: "Which scents do you prefer?",
-      subtitle: "Choose the olfactory universe that best reflects you.",
+      id: "atmosphere",
+      question: "Which atmosphere reflects you best?",
+      subtitle: "Choose the visual world that immediately speaks to your instinct.",
+      visualGrid: true,
       options: [
-        { label: "Warm & Amber", value: "Amber", desc: "Solar amber, sweet vanilla, radiant notes" },
-        { label: "Woody & Elegant", value: "Woody", desc: "Cedarwood, precious oud, vetiver" },
-        { label: "Floral & Fresh", value: "Floral", desc: "Orange blossom, delicate rose, jasmine" },
-        { label: "Citrus & Sparkling", value: "Citrus", desc: "Zesty bergamot, Italian lemon, mandarin" },
-        { label: "Spicy & Captivating", value: "Spicy", desc: "Eastern saffron, gentle cinnamon, black pepper" },
+        {
+          label: "Class",
+          value: "CLASS",
+          desc: "Veined marble, calm light and timeless elegance",
+          image: CAMPAIGN_MEDIA.atmosphereClass,
+        },
+        {
+          label: "Luxe",
+          value: "LUXE",
+          desc: "Golden amber, obsidian velvet and sovereign prestige",
+          image: CAMPAIGN_MEDIA.heroBottle,
+        },
+        {
+          label: "Sauvage",
+          value: "SAUVAGE",
+          desc: "Ocean storm, wet basalt and dark woods",
+          image: CAMPAIGN_MEDIA.atmosphereSauvage,
+        },
+        {
+          label: "Feminine & Sexy",
+          value: "FÉMININE & SEXY",
+          desc: "Oxblood silk, rose petals and intimate smoke",
+          image: CAMPAIGN_MEDIA.atmosphereFeminine,
+        },
+      ],
+    },
+    {
+      id: "family",
+      question: "Which scent family draws you naturally?",
+      subtitle: "The defining olfactory structure of your signature extrait.",
+      options: [
+        { label: "Amber & Warm", value: "Amber", desc: "Solar amber, dark vanilla, soft resins" },
+        { label: "Woody & Deep", value: "Woody", desc: "Oud, olive wood, Atlas cedar" },
+        { label: "Floral & Luminous", value: "Floral", desc: "Neroli, orange blossom, Damascus rose" },
+        { label: "Citrus & Mineral", value: "Citrus", desc: "Bergamot, petitgrain, fresh mandarin" },
+        { label: "Spicy & Leathered", value: "Spicy", desc: "Saffron, black pepper, subtle cinnamon" },
       ],
     },
     {
       id: "intensity",
-      question: "What sillage intensity are you seeking?",
-      subtitle: "From a subtle intimate scent to a monumental, lasting sillage.",
+      question: "What presence do you wish to leave?",
+      subtitle: "From an intimate skin scent to a monumental sillage.",
       options: [
-        { label: "Light & Intimate", value: "Subtle", desc: "A close-to-skin fragrance noticed up close" },
-        { label: "Balanced & Elegant", value: "Balanced", desc: "Ideal for daily wear: noticeable yet refined" },
-        { label: "Intense & Remarkable", value: "Intense", desc: "A striking sillage that lasts all day" },
-        { label: "Very Intense & Monumental", value: "Monumental", desc: "Pure perfume extract with 18h+ longevity" },
+        { label: "Subtle", value: "Subtle", desc: "A whisper close to the skin" },
+        { label: "Balanced", value: "Balanced", desc: "Composed presence from dawn to dusk" },
+        { label: "Intense", value: "Intense", desc: "A confident trail announcing your arrival" },
+        { label: "Monumental", value: "Monumental", desc: "Pure extrait lasting 18h+" },
       ],
     },
     {
       id: "occasion",
-      question: "For what occasion is this fragrance?",
-      subtitle: "To elevate your everyday routine or celebrate memorable moments.",
+      question: "When will you wear this creation?",
+      subtitle: "To calibrate warmth, projection and longevity.",
       options: [
-        { label: "Daily Signature", value: "daily", desc: "Your signature scent at the office and daytime" },
-        { label: "Evening & Events", value: "gala", desc: "Weddings, dinners, galas and celebrations" },
-        { label: "Romantic Encounters", value: "romance", desc: "Sensual, alluring and captivating" },
-        { label: "As an Exceptional Gift", value: "gift", desc: "Prestige gift with complimentary presentation box" },
-      ],
-    },
-    {
-      id: "atmosphere",
-      question: "Which atmosphere or persona are you seeking?",
-      subtitle: "The dominant cinematic aura of your signature fragrance.",
-      options: [
-        { label: "CLASS — Elegant & Timeless", value: "CLASS", desc: "Refined sophistication, aristocratic restraint and pristine harmony" },
-        { label: "LUXE — Royal & Exclusive", value: "LUXE", desc: "Solar gold, opulent amber, palatial prestige and majesty" },
-        { label: "SAUVAGE — Wild & Powerful", value: "SAUVAGE", desc: "Stormy seas, thunderstorm lightning, dark woods and raw magnetism" },
-        { label: "FÉMININE & SEXY — Sensual & Seductive", value: "FÉMININE & SEXY", desc: "Nocturnal flowers, hypnotic vanilla, voluptuous allure and magnetic sillage" },
+        { label: "Daily Signature", value: "daily", desc: "Your refined daytime companion" },
+        { label: "Evenings & Galas", value: "gala", desc: "Dinners, ceremonies and night air" },
+        { label: "Intimate Rendezvous", value: "romance", desc: "Magnetic, enveloping and sensual" },
+        { label: "As a Gift", value: "gift", desc: "Sealed in its olive cylindrical tube" },
       ],
     },
     {
       id: "preferredNote",
-      question: "Do you have a favorite olfactory note?",
-      subtitle: "The scent that instantly captivates your senses.",
+      question: "Which raw ingredient captivates you?",
+      subtitle: "The note that truly defines a fragrance on your skin.",
       options: [
-        { label: "Saffron & Golden Amber", value: "safran", desc: "Warm, luxurious and enveloping" },
-        { label: "Olive Wood & Woody Accords", value: "olive", desc: "Natural, noble and Mediterranean" },
-        { label: "Orange Blossom & Neroli", value: "neroli", desc: "Fresh, solar and luminous (Nabeul)" },
-        { label: "Imperial Oud & Leather", value: "oud", desc: "Deep character, royal and commanding" },
-        { label: "Surprise Me", value: "any", desc: "Open to discovering new signature scents" },
+        { label: "Saffron & Golden Amber", value: "safran", desc: "Luminous and warm" },
+        { label: "Olive Wood", value: "olive", desc: "Dry, noble and Mediterranean" },
+        { label: "Orange Blossom & Neroli", value: "neroli", desc: "Dawn-picked in Nabeul" },
+        { label: "Oud & Smoked Leather", value: "oud", desc: "Dark and regal" },
+        { label: "Surprise Me", value: "any", desc: "Let the atelier guide your choice" },
       ],
     },
   ],
+  ar: [
+    {
+      id: "atmosphere",
+      question: "أي عالم يعكس شخصيتك أكثر؟",
+      subtitle: "اختر الأجواء البصرية التي تخاطب حدسك مباشرة.",
+      visualGrid: true,
+      options: [
+        {
+          label: "كلاسيك",
+          value: "CLASS",
+          desc: "رخام فاخر، ضوء هادئ وأناقة خالدة",
+          image: CAMPAIGN_MEDIA.atmosphereClass,
+        },
+        {
+          label: "لوكس",
+          value: "LUXE",
+          desc: "عنبر ذهبي، مخمل أسود وفخامة ملكية",
+          image: CAMPAIGN_MEDIA.heroBottle,
+        },
+        {
+          label: "سوفاج",
+          value: "SAUVAGE",
+          desc: "أمواج عاصفة، حجر البازلت وأخشاب داكنة",
+          image: CAMPAIGN_MEDIA.atmosphereSauvage,
+        },
+        {
+          label: "أنوثة وجاذبية",
+          value: "FÉMININE & SEXY",
+          desc: "حرير قرمزي، بتلات ورد وبخور حميم",
+          image: CAMPAIGN_MEDIA.atmosphereFeminine,
+        },
+      ],
+    },
+    {
+      id: "family",
+      question: "إلى أي عائلة عطرية تميل بطبعك؟",
+      subtitle: "الطابع العطري المهيمن في خلاصتك القادمة.",
+      options: [
+        { label: "عنبرية ودافئة", value: "Amber", desc: "عنبر شمسي، فانيليا سوداء، راتنجات" },
+        { label: "خشبية وعميقة", value: "Woody", desc: "عود، خشب الزيتون، أرز الأطلس" },
+        { label: "زهرية ومضيئة", value: "Floral", desc: "نيرولي، زهر البرتقال، ورد دمشقي" },
+        { label: "حمضية ومعدنية", value: "Citrus", desc: "برغموت، بتيتغرين، مندرين طازج" },
+        { label: "تابلية وجلدية", value: "Spicy", desc: "زعفران، فلفل أسود، قرفة ناعمة" },
+      ],
+    },
+    {
+      id: "intensity",
+      question: "ما الحضور الذي ترغب في تركه؟",
+      subtitle: "من أثر قريب للبشرة إلى فوحان مهيب.",
+      options: [
+        { label: "هادئ", value: "Subtle", desc: "توقيع رقيق قريب من البشرة" },
+        { label: "متوازن", value: "Balanced", desc: "حضور أنيق طوال اليوم" },
+        { label: "قوي", value: "Intense", desc: "أثر واضح يميز حضورك" },
+        { label: "أسطوري", value: "Monumental", desc: "خلاصة نقية بثبات يتجاوز 18 ساعة" },
+      ],
+    },
+    {
+      id: "occasion",
+      question: "متى سترتدي هذا الإبداع؟",
+      subtitle: "لضبط دفء وثبات العطر وفق مناسبتك.",
+      options: [
+        { label: "يوميًا", value: "daily", desc: "توقيعك الشخصي في النهار" },
+        { label: "السهرات والمناسبات", value: "gala", desc: "حفلات العشاء والأمسيات الفاخرة" },
+        { label: "لقاء خاص", value: "romance", desc: "عطر دافئ وجذاب ومحيط" },
+        { label: "كهدية", value: "gift", desc: "في العلبة الأسطوانية بلون الزيتون" },
+      ],
+    },
+    {
+      id: "preferredNote",
+      question: "ما المادة الأولية التي تأسر حواسك؟",
+      subtitle: "المكون الذي يصنع الفارق على بشرتك.",
+      options: [
+        { label: "زعفران وعنبر ذهبي", value: "safran", desc: "دافئ ومشرق" },
+        { label: "خشب الزيتون", value: "olive", desc: "نبيل ومتوسطي أصيل" },
+        { label: "زهر البرتقال والنيرولي", value: "neroli", desc: "نقي ومقطوف فجرًا في نابل" },
+        { label: "عود وجلد مدخن", value: "oud", desc: "عميق وملكي" },
+        { label: "دع الاختيار للدار", value: "any", desc: "اكتشف مفاجأة التشخيص" },
+      ],
+    },
+  ],
+};
+
+const FAMILY_LABELS: Record<"fr" | "en" | "ar", Record<string, string>> = {
+  fr: {
+    amber: "ambrées",
+    woody: "boisées",
+    floral: "florales",
+    citrus: "hespéridées",
+    spicy: "épicées",
+    fresh: "fraîches",
+    oriental: "orientales",
+    gourmand: "gourmandes",
+  },
+  en: {
+    amber: "amber",
+    woody: "woody",
+    floral: "floral",
+    citrus: "citrus",
+    spicy: "spicy",
+    fresh: "fresh",
+    oriental: "oriental",
+    gourmand: "gourmand",
+  },
+  ar: {
+    amber: "العنبرية",
+    woody: "الخشبية",
+    floral: "الزهرية",
+    citrus: "الحمضية",
+    spicy: "التابلية",
+    fresh: "المنعشة",
+    oriental: "الشرقية",
+    gourmand: "الغورماند",
+  },
+};
+
+const UI_COPY = {
+  fr: {
+    analyzingTitle: "Composition de votre sélection…",
+    analyzingSub: "Analyse de vos affinités parmi les extraits disponibles de l'atelier.",
+    majorMatch: "Votre accord majeur",
+    affinity: "d'affinité",
+    addBtn: "Ajouter",
+    viewBtn: "Voir la création",
+    othersTitle: "Autres affinités",
+    restart: "Recommencer",
+    discover: "Découvrir",
+    stepLabel: "Étape",
+    ofLabel: "sur",
+    prev: "Précédent",
+    skip: "Passer",
+    addedToast: "Ajouté au panier",
+    reason: (atm: string, fam: string) =>
+      `Accordé à votre univers ${atm.toLowerCase()} et à votre attrait pour les notes ${FAMILY_LABELS.fr[fam.toLowerCase()] || fam.toLowerCase()}.`,
+  },
+  en: {
+    analyzingTitle: "Composing your selection…",
+    analyzingSub: "Matching your affinities against live atelier extraits.",
+    majorMatch: "Your primary accord",
+    affinity: "match",
+    addBtn: "Add",
+    viewBtn: "View creation",
+    othersTitle: "Secondary affinities",
+    restart: "Start over",
+    discover: "Discover",
+    stepLabel: "Step",
+    ofLabel: "of",
+    prev: "Back",
+    skip: "Skip",
+    addedToast: "Added to bag",
+    reason: (atm: string, fam: string) =>
+      `Aligned with your ${atm.toLowerCase()} atmosphere and affinity for ${FAMILY_LABELS.en[fam.toLowerCase()] || fam.toLowerCase()} notes.`,
+  },
+  ar: {
+    analyzingTitle: "جارٍ تكوين اختيارك…",
+    analyzingSub: "تحليل تفضيلاتك مقارنة بخلاصات الدار المتوفرة حاليًا.",
+    majorMatch: "توافقك الرئيسي",
+    affinity: "تطابق",
+    addBtn: "إضافة",
+    viewBtn: "عرض الإبداع",
+    othersTitle: "توافقات أخرى",
+    restart: "إعادة التشخيص",
+    discover: "اكتشف",
+    stepLabel: "الخطوة",
+    ofLabel: "من",
+    prev: "السابق",
+    skip: "تخطي",
+    addedToast: "أُضيف إلى السلة",
+    reason: (atm: string, fam: string) =>
+      `متناغم مع أجوائك (${atm}) وميلك إلى النفحات ${FAMILY_LABELS.ar[fam.toLowerCase()] || fam}.`,
+  },
 };
 
 interface RecommendedItem {
@@ -211,356 +368,347 @@ interface RecommendedItem {
 }
 
 export function PerfumeFinder() {
-  const { t, locale } = useLanguage();
+  const { locale } = useLanguage();
   const { addItem } = useCart();
   const { showToast } = useNotification();
 
-  const questions = QUESTIONS_BY_LOCALE[(locale as "fr" | "ar" | "en")] || QUESTIONS_BY_LOCALE.fr;
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const questions = QUESTIONS_BY_LOCALE[locale] || QUESTIONS_BY_LOCALE.fr;
+  const copy = UI_COPY[locale] || UI_COPY.fr;
+
+  const [stepIdx, setStepIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [recommendations, setRecommendations] = useState<RecommendedItem[] | null>(null);
+  const [results, setResults] = useState<RecommendedItem[] | null>(null);
 
-  const currentQuestion = questions[currentStepIndex] || questions[0];
+  const currentQuestion = questions[stepIdx];
+  const progress = ((stepIdx + 1) / questions.length) * 100;
 
-  const handleSelectOption = (val: string) => {
-    const updated = { ...answers, [currentQuestion.id]: val };
-    setAnswers(updated);
-
-    if (currentStepIndex < questions.length - 1) {
-      setCurrentStepIndex(currentStepIndex + 1);
-    } else {
-      triggerRecommendationEngine(updated);
-    }
-  };
-
-  const handleSkip = () => {
-    if (currentStepIndex < questions.length - 1) {
-      setCurrentStepIndex(currentStepIndex + 1);
-    } else {
-      triggerRecommendationEngine(answers);
-    }
-  };
-
-  const triggerRecommendationEngine = (currentAnswers: Record<string, string>) => {
+  const computeRecommendations = (finalAnswers: Record<string, string>) => {
     setIsAnalyzing(true);
-
-    // Simulate AI synthesis with Soft Wave animation
     setTimeout(() => {
-      const allAvailableProducts = getAllProducts();
-      // Score products deterministically against user answers
-      const scored = allAvailableProducts.map((prod) => {
-        let score = 70; // base score
-
-        // 1. Atmosphere match (highest emotional weight: +20)
-        const prodAtm = prod.atmosphere || "LUXE";
-        if (currentAnswers.atmosphere && prodAtm === currentAnswers.atmosphere) {
-          score += 20;
+      const products = getAllProducts();
+      const scored = products.map((prod) => {
+        let score = 68;
+        const prodAtm = (prod.atmosphere as PerfumeAtmosphere) || "LUXE";
+        if (finalAnswers.atmosphere && prodAtm === finalAnswers.atmosphere) score += 20;
+        if (
+          finalAnswers.family &&
+          prod.fragranceFamily?.toLowerCase() === finalAnswers.family.toLowerCase()
+        ) {
+          score += 14;
         }
+        if (finalAnswers.intensity && prod.intensity === finalAnswers.intensity) score += 8;
 
-        // 2. Olfactory Family match (+15)
-        if (currentAnswers.family && prod.fragranceFamily.toLowerCase() === currentAnswers.family.toLowerCase()) {
-          score += 15;
-        }
-
-        // 3. Intensity match (+10)
-        if (currentAnswers.intensity && prod.intensity === currentAnswers.intensity) {
+        const notesBlob = `${(prod.topNotes || []).join(" ")} ${(prod.heartNotes || []).join(" ")} ${(prod.baseNotes || []).join(" ")}`.toLowerCase();
+        if (finalAnswers.preferredNote === "safran" && notesBlob.includes("safran")) score += 10;
+        if (finalAnswers.preferredNote === "olive" && notesBlob.includes("oliv")) score += 10;
+        if (
+          finalAnswers.preferredNote === "neroli" &&
+          (notesBlob.includes("neroli") || notesBlob.includes("néroli") || notesBlob.includes("orange"))
+        ) {
           score += 10;
         }
-
-        // 4. Notes matching (+12)
-        const noteStr = `${prod.topNotes.join(" ")} ${prod.heartNotes.join(" ")} ${prod.baseNotes.join(" ")}`.toLowerCase();
-        if (currentAnswers.preferredNote === "safran" && noteStr.includes("safran")) {
-          score += 12;
-        }
-        if (currentAnswers.preferredNote === "olive" && noteStr.includes("olivi")) {
-          score += 12;
-        }
-        if (currentAnswers.preferredNote === "neroli" && (noteStr.includes("neroli") || noteStr.includes("néroli") || noteStr.includes("orange"))) {
-          score += 12;
-        }
-        if (currentAnswers.preferredNote === "oud" && noteStr.includes("oud")) {
-          score += 12;
-        }
-
-        let reason = `Correspondance avec vos affinités pour l'atmosphère ${prodAtm} et la famille ${prod.fragranceFamily}.`;
-        if (locale === "ar") {
-          reason = `توافق مميز مع هالة ${prodAtm} وعائلة ${prod.fragranceFamily} مع ثبات استثنائي.`;
-        } else if (locale === "en") {
-          reason = `Harmonious match with your affinity for the ${prodAtm} universe and ${prod.fragranceFamily} notes.`;
-        }
+        if (finalAnswers.preferredNote === "oud" && notesBlob.includes("oud")) score += 10;
 
         return {
           product: prod,
           matchScore: Math.min(99, score),
-          reason,
+          reason: copy.reason(prodAtm, prod.fragranceFamily || ""),
         };
       });
 
-      // Sort by score descending and take exactly 4 best matches
       scored.sort((a, b) => b.matchScore - a.matchScore);
-      const top4 = scored.slice(0, 4);
-
-      setRecommendations(top4);
+      setResults(scored.slice(0, 4));
       setIsAnalyzing(false);
-    }, 1400);
+    }, 850);
   };
 
-  const resetFinder = () => {
-    setAnswers({});
-    setCurrentStepIndex(0);
-    setRecommendations(null);
+  const handleChoose = (val: string) => {
+    const next = { ...answers, [currentQuestion.id]: val };
+    setAnswers(next);
+    if (stepIdx < questions.length - 1) setStepIdx(stepIdx + 1);
+    else computeRecommendations(next);
   };
 
-  const handleAddToCart = (product: Product) => {
-    const fmt = product.formats[0];
+  const handleAdd = (prod: Product) => {
+    const fmt = prod.formats[0];
+    const img = resolveEditorialProductImage(prod.images?.main, {
+      collectionSlug: prod.collectionSlug,
+      atmosphere: prod.atmosphere,
+    });
     addItem({
-      productId: product.id,
-      productName: product.name,
-      productSlug: product.slug,
-      image: product.images.main,
+      productId: prod.id,
+      productName: prod.name,
+      productSlug: prod.slug,
+      image: img,
       formatSize: fmt.size,
       unitPriceTND: fmt.priceTND,
-      unitPriceMillimes: fmt.priceMillimes,
+      unitPriceMillimes: fmt.priceMillimes || Math.round(fmt.priceTND * 1000),
       quantity: 1,
     });
-    showToast(t("hero.added_toast", "Recommandation ajoutée au panier"), `${product.name} (${fmt.size})`, "luxury");
+    showToast(copy.addedToast, `${prod.name}, ${fmt.size}`, "luxury");
   };
 
-  return (
-    <div className="relative py-12 max-w-4xl mx-auto px-4 min-h-[600px] flex flex-col justify-center">
-      {/* Analyzing / AI Loading state with Soft Wave */}
-      {isAnalyzing && (
-        <div className="py-20 flex flex-col items-center justify-center text-center animate-in fade-in">
-          <div className="w-24 h-24 rounded-full border border-[#541B28]/30 flex items-center justify-center relative mb-6">
-            <GoldStarLozenge size={36} className="text-[#541B28] animate-pulse" />
-            <div className="absolute inset-0 rounded-full border border-[#541B28] animate-ping opacity-20" />
-          </div>
-          <h3 className="font-serif text-3xl text-burgundy-gradient font-light mb-2">
-            {t("quiz.analyzing_title", "Recherche de votre parfum idéal...")}
-          </h3>
-          <p className="text-xs text-[#5A4B4E] max-w-md mb-8">
-            {t("quiz.analyzing_desc", "Nous analysons vos réponses pour sélectionner les parfums qui correspondent exactement à vos préférences.")}
-          </p>
-          <div className="w-full max-w-md h-24 overflow-hidden rounded-2xl border border-[#541B28]/20 bg-white shadow-sm">
-            <SignatureWave expression="soft" intensity="gentle" />
-          </div>
-        </div>
-      )}
+  const handleReset = () => {
+    setAnswers({});
+    setStepIdx(0);
+    setResults(null);
+  };
 
-      {/* Recommendations view (exactly 4 products) */}
-      {!isAnalyzing && recommendations && (
-        <div className="animate-in fade-in slide-in-from-bottom-6">
-          <div className="text-center mb-12">
-            <div className="luxury-pill mb-4 inline-flex items-center gap-2.5">
-              <WaveMonogram size="xs" variant="gold" />
-              <span className="font-cinzel text-[10px] tracking-grand uppercase text-[#541B28] dark:text-[#DFC68B] font-bold">
-                {t("quiz_section.recom_title", "Vos Recommandations Personnalisées")}
-              </span>
-            </div>
-            <h2 className="font-serif text-3xl sm:text-5xl text-burgundy-gradient font-light">
-              {t("quiz.result_title", "Votre Parfum Idéal")}
-            </h2>
-            <p className="text-sm text-[#5A4B4E] dark:text-[#D8CCD0] mt-3 max-w-xl mx-auto font-light">
-              {t("quiz.result_subtitle", "Voici les créations Lévania sélectionnées sur mesure selon vos goûts.")}
+  if (isAnalyzing) {
+    return (
+      <div className="py-32 text-center space-y-6">
+        <div className="w-10 h-10 border border-[#C4A46A] border-t-transparent rounded-full animate-spin mx-auto" />
+        <h2 className="font-display text-3xl sm:text-4xl font-normal text-[var(--ink-primary)]">
+          {copy.analyzingTitle}
+        </h2>
+        <p className="text-sm text-[var(--ink-muted)] max-w-md mx-auto">
+          {copy.analyzingSub}
+        </p>
+      </div>
+    );
+  }
+
+  if (results && results.length > 0) {
+    const topMatch = results[0];
+    const rest = results.slice(1);
+    const topProduct = getLocalizedProduct(topMatch.product, locale);
+    const topImg = resolveEditorialProductImage(topProduct.images?.main, {
+      collectionSlug: topProduct.collectionSlug,
+      atmosphere: topProduct.atmosphere,
+    });
+
+    return (
+      <div className="space-y-20 animate-in fade-in duration-500">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center pb-16 border-b border-[var(--border-hairline)]">
+          <div className="lg:col-span-6 relative aspect-[4/5] sm:aspect-[5/4] overflow-hidden bg-[var(--bg-surface)]">
+            <Image
+              src={topImg}
+              alt={topProduct.name}
+              fill
+              unoptimized={topImg.startsWith("data:")}
+              className="object-cover"
+            />
+          </div>
+
+          <div className="lg:col-span-6 space-y-6">
+            <p className="text-xs tracking-[0.14em] text-[var(--accent-brass)]">
+              {copy.majorMatch} — {topMatch.matchScore}% {copy.affinity}
             </p>
+            <h2 className="font-display text-fluid-display font-normal text-[var(--ink-primary)]">
+              {topProduct.name}
+            </h2>
+            <p className="font-display italic text-xl text-[var(--ink-secondary)]">
+              {topProduct.subtitle}
+            </p>
+            <p className="text-sm text-[var(--ink-muted)] leading-relaxed max-w-md">
+              {topMatch.reason}
+            </p>
+            <p className="text-xs text-[var(--ink-secondary)] border-y border-[var(--border-hairline)] py-4">
+              {(topProduct.topNotes || []).slice(0, 2).join(", ")} /{" "}
+              {(topProduct.heartNotes || []).slice(0, 2).join(", ")} /{" "}
+              {(topProduct.baseNotes || []).slice(0, 2).join(", ")}
+            </p>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <button
+                type="button"
+                onClick={() => handleAdd(topProduct)}
+                className="px-8 py-4 luxury-btn-primary cursor-pointer"
+              >
+                <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
+                <span>
+                  {copy.addBtn} ({formatTND(topProduct.formats[0]?.priceTND || 195)})
+                </span>
+              </button>
+              <Link
+                href={`/products/${topProduct.slug}`}
+                className="px-7 py-4 luxury-btn-secondary"
+              >
+                <span>{copy.viewBtn}</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-8">
+          <div className="flex items-end justify-between gap-4">
+            <h3 className="font-display text-3xl font-normal text-[var(--ink-primary)]">
+              {copy.othersTitle}
+            </h3>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="atelier-link-underline cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>{copy.restart}</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-            {recommendations.map(({ product: rawProduct, matchScore, reason }, idx) => {
-              const product = getLocalizedProduct(rawProduct, locale);
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {rest.map(({ product: rawProd, matchScore, reason }) => {
+              const p = getLocalizedProduct(rawProd, locale);
+              const img = resolveEditorialProductImage(p.images?.main, {
+                collectionSlug: p.collectionSlug,
+                atmosphere: p.atmosphere,
+              });
               return (
-              <div
-                key={product.id}
-                className="rounded-3xl bg-white dark:bg-[#180B10] border border-[#541B28]/15 dark:border-[#C7A66A]/25 p-6 sm:p-7 flex flex-col justify-between hover:border-[#C7A66A] dark:hover:border-[#DFC68B] transition-all duration-300 shadow-sm hover:shadow-2xl group"
-              >
-                <div>
-                  <div className="flex gap-5 items-start">
-                    <div className="relative w-28 h-32 rounded-2xl overflow-hidden bg-[#FAF7F2] dark:bg-[#0E0709] shrink-0 border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-inner">
-                      <Image
-                        src={product.images.main}
-                        alt={product.name}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-700"
-                      />
-                    </div>
-
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-cinzel text-[10px] tracking-luxury uppercase text-[#541B28] dark:text-[#DFC68B] font-bold">
-                          {t("quiz.rank", "Rang")} #{idx + 1}
-                        </span>
-                        <span className="font-cinzel text-[10px] tracking-wider px-3 py-1 rounded-full bg-[#541B28]/10 dark:bg-[#C7A66A]/15 border border-[#541B28]/20 dark:border-[#C7A66A]/30 text-[#541B28] dark:text-[#DFC68B] font-bold">
-                          {matchScore}% {t("quiz.affinity", "affinité")}
-                        </span>
-                      </div>
-
-                      <h3 className="font-serif text-xl sm:text-2xl text-[#23181A] dark:text-[#FAF7F2] mt-1.5 group-hover:text-[#541B28] dark:group-hover:text-[#DFC68B] transition-colors font-medium">
-                        {product.name}
-                      </h3>
-                      <p className="text-xs text-[#756B6D] dark:text-[#A8989C] italic mt-0.5">{product.subtitle}</p>
-
-                      {/* Atmosphere Universe Chip */}
-                      {(() => {
-                        const atm = (product.atmosphere as PerfumeAtmosphere) || "LUXE";
-                        const atmCfg = getAtmosphereConfig(atm);
-                        return (
-                          <div
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[9px] font-cinzel uppercase font-bold tracking-luxury mt-1.5 shadow-xs"
-                            style={{
-                              backgroundColor: `${atmCfg.palette.cardBg}`,
-                              borderColor: `${atmCfg.palette.primary}50`,
-                              color: atmCfg.palette.primary,
-                            }}
-                          >
-                            <span>Atmosphère : {atmCfg.name}</span>
-                          </div>
-                        );
-                      })()}
-
-                      <div className="font-cinzel text-xs text-[#541B28] dark:text-[#DFC68B] font-bold tracking-luxury mt-2.5">
-                        {t("quiz.from_price", "Dès")} {formatTND(product.formats[0].priceTND)}
-                      </div>
-                    </div>
+                <div key={p.id} className="space-y-4 border-t border-[var(--border-hairline)] pt-6">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[var(--bg-surface)]">
+                    <Image
+                      src={img}
+                      alt={p.name}
+                      fill
+                      unoptimized={img.startsWith("data:")}
+                      className="object-cover"
+                    />
                   </div>
-
-                  <p className="text-xs text-[#5A4B4E] dark:text-[#D8CCD0] mt-5 p-3.5 rounded-2xl bg-[#FAF7F2] dark:bg-[#0E0709] border border-[#541B28]/10 dark:border-[#C7A66A]/20 leading-relaxed font-light">
-                    &laquo; {reason} &raquo;
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 mt-4">
-                    {product.topNotes.slice(0, 3).map((note, nIdx) => (
-                      <span
-                        key={nIdx}
-                        className="text-[10px] px-2.5 py-1 rounded-full bg-[#FAF7F2] dark:bg-[#0E0709] text-[#756B6D] dark:text-[#A8989C] border border-[#541B28]/10 dark:border-[#C7A66A]/20 font-medium"
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h4 className="font-display text-2xl font-normal">{p.name}</h4>
+                    <span className="text-xs text-[var(--accent-brass)] tabular-nums">
+                      {matchScore}%
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{reason}</p>
+                  <div className="flex items-center justify-between pt-2">
+                    <span className="text-sm font-medium tabular-nums">
+                      {formatTND(p.formats[0]?.priceTND || 195)}
+                    </span>
+                    <div className="flex items-center gap-4 text-xs">
+                      <Link href={`/products/${p.slug}`} className="underline underline-offset-4">
+                        {copy.discover}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleAdd(p)}
+                        className="text-[var(--accent-brass)] font-medium cursor-pointer hover:underline"
                       >
-                        {note}
-                      </span>
-                    ))}
+                        {copy.addBtn}
+                      </button>
+                    </div>
                   </div>
                 </div>
-
-                <div className="flex gap-3 mt-6 pt-4 border-t border-[#541B28]/15 dark:border-[#C7A66A]/20">
-                  <Link
-                    href={`/products/${product.slug}`}
-                    className="flex-1 py-3 text-center rounded-xl border border-[#541B28]/25 dark:border-[#C7A66A]/30 text-[#541B28] dark:text-[#DFC68B] hover:bg-[#FAF7F2] dark:hover:bg-[#1E0D14] font-cinzel text-[10px] tracking-luxury uppercase font-bold transition-colors"
-                  >
-                    {t("product.consult", "Voir le Parfum")}
-                  </Link>
-                  <button
-                    onClick={() => handleAddToCart(product)}
-                    className="flex-[2] py-3 px-4 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] font-cinzel text-[10px] tracking-luxury uppercase font-bold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-98 cursor-pointer"
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5 text-[#C7A66A]" />
-                    <span>{t("hero.add_btn", "Ajouter")}</span>
-                  </button>
-                </div>
-              </div>
               );
             })}
           </div>
+        </div>
+      </div>
+    );
+  }
 
-          <div className="text-center mt-12 sm:mt-16">
+  return (
+    <div className="space-y-12 animate-in fade-in duration-300">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
+          <span className="tabular-nums">
+            {copy.stepLabel} {String(stepIdx + 1).padStart(2, "0")} {copy.ofLabel}{" "}
+            {String(questions.length).padStart(2, "0")}
+          </span>
+          <div className="flex items-center gap-5">
+            {stepIdx > 0 && (
+              <button
+                type="button"
+                onClick={() => setStepIdx(stepIdx - 1)}
+                className="inline-flex items-center gap-1.5 hover:text-[var(--ink-primary)] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+                <span>{copy.prev}</span>
+              </button>
+            )}
             <button
-              onClick={resetFinder}
-              className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full border border-[#541B28]/25 dark:border-[#C7A66A]/30 text-[#541B28] dark:text-[#DFC68B] hover:bg-white dark:hover:bg-[#1E0D14] font-cinzel text-xs tracking-luxury uppercase font-bold transition-all shadow-sm hover:shadow-md cursor-pointer"
+              type="button"
+              onClick={() => {
+                if (stepIdx < questions.length - 1) setStepIdx(stepIdx + 1);
+                else computeRecommendations(answers);
+              }}
+              className="hover:text-[var(--ink-primary)] cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#C7A66A]" />
-              <span>{t("quiz.restart", "Recommencer le Quiz")}</span>
+              {copy.skip}
             </button>
           </div>
         </div>
-      )}
+        <div className="w-full h-[1.5px] bg-[var(--border-hairline)] overflow-hidden">
+          <div
+            className="h-full bg-[#C4A46A] transition-all duration-500"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
 
-      {/* Step by Step Questionnaire */}
-      {!isAnalyzing && !recommendations && (
-        <div className="rounded-3xl bg-white dark:bg-[#180B10] border border-[#541B28]/20 dark:border-[#C7A66A]/30 p-8 sm:p-14 shadow-2xl relative">
-          {/* Progress Indicator */}
-          <div className="flex items-center justify-between mb-10 pb-5 border-b border-[#541B28]/15 dark:border-[#C7A66A]/20">
-            <span className="font-cinzel text-xs uppercase tracking-luxury text-[#541B28] dark:text-[#DFC68B] font-bold">
-              {t("quiz.step_prefix", "Étape")} {currentStepIndex + 1} {t("quiz.step_of", "sur")} {questions.length}
-            </span>
-            <div className="flex gap-2">
-              {questions.map((_, i) => (
-                <div
-                  key={i}
-                  className={`w-8 h-1.5 rounded-full transition-all duration-300 ${
-                    i === currentStepIndex
-                      ? "bg-[#541B28] dark:bg-[#DFC68B] w-12"
-                      : i < currentStepIndex
-                      ? "bg-[#C7A66A]"
-                      : "bg-[#EAE1D2] dark:bg-[#2A131E]"
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
+      <div className="max-w-2xl space-y-3">
+        <h2 className="font-display text-3xl sm:text-5xl font-normal text-[var(--ink-primary)]">
+          {currentQuestion.question}
+        </h2>
+        <p className="text-sm text-[var(--ink-muted)]">{currentQuestion.subtitle}</p>
+      </div>
 
-          {/* Question Title */}
-          <div className="mb-10">
-            <h2 className="font-serif text-2xl sm:text-4xl text-[#23181A] dark:text-[#FAF7F2] font-light leading-tight">
-              {currentQuestion.question}
-            </h2>
-            <p className="text-sm text-[#5A4B4E] dark:text-[#D8CCD0] mt-3 font-light leading-relaxed">{currentQuestion.subtitle}</p>
-          </div>
-
-          {/* Options Grid */}
-          <div className="grid grid-cols-1 gap-3.5 mb-10">
-            {currentQuestion.options.map((opt) => {
-              const isSelected = answers[currentQuestion.id] === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  onClick={() => handleSelectOption(opt.value)}
-                  className={`p-5 rounded-2xl text-left border transition-all duration-300 flex items-center justify-between group cursor-pointer ${
-                    isSelected
-                      ? "bg-[#541B28]/10 dark:bg-[#C7A66A]/15 border-[#541B28] dark:border-[#DFC68B] text-[#23181A] dark:text-[#FAF7F2] shadow-md ring-1 ring-[#541B28]/30 dark:ring-[#DFC68B]/30"
-                      : "bg-[#FAF7F2] dark:bg-[#14080D] border-[#541B28]/15 dark:border-[#C7A66A]/20 text-[#23181A] dark:text-[#FAF7F2] hover:border-[#541B28] dark:hover:border-[#DFC68B] hover:bg-white dark:hover:bg-[#1C0D15] hover:shadow-md"
-                  }`}
-                >
-                  <div className="pr-4 rtl:pr-0 rtl:pl-4">
-                    <h4 className="font-serif font-medium text-base text-[#23181A] dark:text-[#FAF7F2] group-hover:text-[#541B28] dark:group-hover:text-[#DFC68B] transition-colors">
-                      {opt.label}
-                    </h4>
-                    {opt.desc && (
-                      <p className="text-xs text-[#756B6D] dark:text-[#A8989C] mt-1 font-light leading-relaxed">{opt.desc}</p>
-                    )}
-                  </div>
-                  <div
-                    className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 ml-4 rtl:ml-0 rtl:mr-4 transition-all ${
-                      isSelected
-                        ? "border-[#541B28] dark:border-[#DFC68B] bg-[#541B28] dark:bg-[#DFC68B] text-[#FAF7F2] dark:text-[#23181A] shadow-sm"
-                        : "border-[#756B6D]/40 dark:border-[#C7A66A]/30 group-hover:border-[#541B28] dark:group-hover:border-[#DFC68B] group-hover:scale-105"
-                    }`}
-                  >
-                    {isSelected ? <Check className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5 opacity-40 group-hover:opacity-100 rtl:rotate-180" />}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Controls: Back & Skip */}
-          <div className="flex items-center justify-between pt-6 border-t border-[#541B28]/10 dark:border-[#C7A66A]/20">
-            {currentStepIndex > 0 ? (
+      {currentQuestion.visualGrid ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {currentQuestion.options.map((opt) => {
+            const isSelected = answers[currentQuestion.id] === opt.value;
+            return (
               <button
-                onClick={() => setCurrentStepIndex(currentStepIndex - 1)}
-                className="flex items-center gap-2 text-xs text-[#756B6D] dark:text-[#A8989C] hover:text-[#541B28] dark:hover:text-[#DFC68B] font-cinzel tracking-luxury uppercase font-semibold transition-colors cursor-pointer"
+                key={opt.value}
+                type="button"
+                onClick={() => handleChoose(opt.value)}
+                className={cn(
+                  "group relative aspect-[3/4] overflow-hidden text-left rtl:text-right border transition-all duration-500 cursor-pointer bg-[#110F0D]",
+                  isSelected
+                    ? "border-[#C4A46A]"
+                    : "border-[var(--border-hairline)] hover:border-[#C4A46A]"
+                )}
               >
-                <ArrowLeft className="w-4 h-4 text-[#C7A66A] rtl:rotate-180" />
-                <span>{t("quiz.prev_question", "Question précédente")}</span>
+                {opt.image && (
+                  <Image
+                    src={opt.image}
+                    alt={opt.label}
+                    fill
+                    sizes="(max-width: 1024px) 50vw, 25vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0A09]/92 via-[#0B0A09]/35 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-6 space-y-1.5 text-[#F4F0E8]">
+                  <p className="font-display text-3xl font-normal">{opt.label}</p>
+                  <p className="text-xs text-[#CBC3B6] leading-relaxed">{opt.desc}</p>
+                </div>
               </button>
-            ) : (
-              <div />
-            )}
-
-            <button
-              onClick={handleSkip}
-              className="text-xs text-[#756B6D] dark:text-[#A8989C] hover:text-[#541B28] dark:hover:text-[#DFC68B] underline underline-offset-4 transition-colors font-medium cursor-pointer"
-            >
-              {t("quiz.skip_question", "Passer cette question")}
-            </button>
-          </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
+          {currentQuestion.options.map((opt) => {
+            const isSelected = answers[currentQuestion.id] === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => handleChoose(opt.value)}
+                className="w-full py-6 px-2 sm:px-4 flex items-center justify-between gap-6 text-left rtl:text-right hover:bg-[var(--bg-surface)] transition-colors cursor-pointer group"
+              >
+                <div className="space-y-1">
+                  <span
+                    className={cn(
+                      "font-display text-2xl sm:text-3xl font-normal transition-colors block",
+                      isSelected
+                        ? "text-[var(--accent-brass)]"
+                        : "text-[var(--ink-primary)] group-hover:text-[var(--accent-brass)]"
+                    )}
+                  >
+                    {opt.label}
+                  </span>
+                  {opt.desc && (
+                    <span className="text-xs text-[var(--ink-muted)] block">{opt.desc}</span>
+                  )}
+                </div>
+                <ArrowRight
+                  className="w-5 h-5 text-[var(--ink-muted)] group-hover:text-[var(--accent-brass)] group-hover:translate-x-1 transition-all shrink-0 rtl:rotate-180"
+                  strokeWidth={1.5}
+                />
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

@@ -11,7 +11,7 @@ export interface AtmosphereConfig {
   defaultPosterUrl: string;
   palette: {
     name: string;
-    primary: string; // e.g. gold, electric blue, rose, platinum
+    primary: string;
     secondary: string;
     accent: string;
     background: string;
@@ -30,27 +30,27 @@ export const ATMOSPHERES: Record<PerfumeAtmosphere, AtmosphereConfig> = {
   SAUVAGE: {
     id: "SAUVAGE",
     name: "SAUVAGE",
-    tagline: "Sauvage, Sombre & Puissant",
-    subtitle: "La Force Brute des Éléments & de l'Orage Marin",
+    tagline: "La force brute des éléments",
+    subtitle: "Orage marin, basalte humide et bois sombres",
     description:
-      "Vagues océaniques tumultueuses, orages profonds, ciels d'encre et éclairs fulgurants. Une intensité magnétique et mystérieuse pour les esprits conquérants.",
+      "Vagues nocturnes sur la roche volcanique, embruns glacés et éclairs lointains. Une présence magnétique façonnée pour les sillages profonds.",
     visualIdentity:
-      "Vagues d'océan déchaînées • Éclairs et tonnerre • Ciels orageux sombres • Pluie torrentielle • Atmosphère cinématographique obscure • Palette noir, charbon et bleu nuit profond.",
-    // Default video loop for stormy ocean & lightning
-    defaultVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-    defaultPosterUrl: "/brand/bottle-and-cylinder.jpg",
+      "Océan nocturne, basalte sombre, pluie fine, éclairs argentés et brume d'ambre gris.",
+    // No stock cartoon videos — renders bespoke procedural WebGL/Canvas storm shader over campaign photography
+    defaultVideoUrl: "",
+    defaultPosterUrl: "/brand/campaign-atmosphere-sauvage.jpg",
     palette: {
-      name: "Obsidienne & Bleu Tempête",
-      primary: "#38BDF8", // Electric cyan / lightning
-      secondary: "#60A5FA",
-      accent: "#93C5FD",
-      background: "#05080E",
-      surface: "#0B111D",
-      cardBg: "rgba(11, 17, 29, 0.75)",
-      border: "rgba(56, 189, 248, 0.3)",
-      glow: "rgba(56, 189, 248, 0.2)",
-      textColor: "#F0F6FC",
-      subtextColor: "#94A3B8",
+      name: "Basalte & Bleu Orage",
+      primary: "#9CC5DF",
+      secondary: "#5B8FB2",
+      accent: "#DCEBF5",
+      background: "#06090E",
+      surface: "#0C121B",
+      cardBg: "rgba(12, 18, 27, 0.72)",
+      border: "rgba(156, 197, 223, 0.24)",
+      glow: "rgba(91, 143, 178, 0.2)",
+      textColor: "#F2F6FA",
+      subtextColor: "#9BAAB8",
     },
     keywords: ["boisé", "sauvage", "cuir", "orage", "océan", "puissant", "fumé", "épicé"],
     animationStyle: "storm",
@@ -59,27 +59,26 @@ export const ATMOSPHERES: Record<PerfumeAtmosphere, AtmosphereConfig> = {
   LUXE: {
     id: "LUXE",
     name: "LUXE",
-    tagline: "Luxe Royal & Exclusif",
-    subtitle: "L'Or Absolu de la Haute Parfumerie Artisanale",
+    tagline: "L'or absolu de l'atelier",
+    subtitle: "Ambre fondu, poussière de laiton et velours noir",
     description:
-      "Particules d'or en apesanteur, reflets miroitants liquides, architecture royale et mouvements de caméra lents et majestueux. Le comble de l'opulence.",
+      "Particules d'or en suspension, reflets chauds sur le verre épais et calme majestueux. La signature royale de la maison Lévania.",
     visualIdentity:
-      "Particules d'or flottant dans l'air • Reflets dorés prestigieux • Environnements noirs et or impérial • Détails architecturaux précieux • Éclairage d'exception.",
-    // Default video loop for golden particles and royal amber
-    defaultVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-    defaultPosterUrl: "/brand/cylinders-dual.jpg",
+      "Obsidienne profonde, laiton brossé, ambre lumineux et ondes liquides dorées.",
+    defaultVideoUrl: "",
+    defaultPosterUrl: "/brand/campaign-hero-bottle.jpg",
     palette: {
-      name: "Or Impérial & Noir Velours",
-      primary: "#DFC68B", // Imperial gold
-      secondary: "#C7A66A",
-      accent: "#FDE68A",
-      background: "#080604",
-      surface: "#140F0A",
-      cardBg: "rgba(20, 15, 10, 0.8)",
-      border: "rgba(223, 198, 139, 0.35)",
-      glow: "rgba(199, 166, 106, 0.25)",
-      textColor: "#FAF7F2",
-      subtextColor: "#D1C4B2",
+      name: "Obsidienne & Laiton",
+      primary: "#C4A46A",
+      secondary: "#947640",
+      accent: "#DEC694",
+      background: "#0B0A09",
+      surface: "#13110F",
+      cardBg: "rgba(19, 17, 15, 0.76)",
+      border: "rgba(196, 164, 106, 0.28)",
+      glow: "rgba(196, 164, 106, 0.2)",
+      textColor: "#F4F0E8",
+      subtextColor: "#B3A89A",
     },
     keywords: ["or", "ambre", "vanille", "royal", "prestige", "opulent", "gourmand"],
     animationStyle: "stardust",
@@ -88,27 +87,26 @@ export const ATMOSPHERES: Record<PerfumeAtmosphere, AtmosphereConfig> = {
   CLASS: {
     id: "CLASS",
     name: "CLASS",
-    tagline: "Class & Épure Architecturale",
-    subtitle: "Sophistication, Marbre Blanc & Élégance Intemporelle",
+    tagline: "L'épure architecturale",
+    subtitle: "Marbre veiné, lumière d'argent et retenue souveraine",
     description:
-      "Lignes architecturales minimalistes, surfaces de marbre veiné, ombres douces et reflets cristallins. Le raffinement discret et souverain des grandes maisons.",
+      "Colonnades en travertin, ombres nettes et clarté minérale. L'élégance silencieuse qui traverse les saisons sans jamais s'imposer.",
     visualIdentity:
-      "Architecture de luxe minimaliste • Surfaces de marbre noble • Ombres et reflets délicats • Intérieurs sophistiqués • Mouvements fluides • Palette ivoire, beige, argent et noir.",
-    // Default video loop for architectural marble and minimalist light
-    defaultVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-    defaultPosterUrl: "/brand/logo-emblem.jpg",
+      "Travertin clair, marbre fumé, reflets de platine et lumière rasante.",
+    defaultVideoUrl: "",
+    defaultPosterUrl: "/brand/campaign-atmosphere-class.jpg",
     palette: {
-      name: "Marbre Carrara & Platine",
-      primary: "#E2E8F0", // Platinum silver
-      secondary: "#CBD5E1",
-      accent: "#F8FAFC",
-      background: "#0A0B0E",
-      surface: "#14171F",
-      cardBg: "rgba(20, 23, 31, 0.75)",
-      border: "rgba(226, 232, 240, 0.28)",
-      glow: "rgba(226, 232, 240, 0.15)",
-      textColor: "#F8FAFC",
-      subtextColor: "#A1A1AA",
+      name: "Travertin & Platine",
+      primary: "#D6D1C7",
+      secondary: "#9C968B",
+      accent: "#F4F0E8",
+      background: "#0C0C0B",
+      surface: "#151513",
+      cardBg: "rgba(21, 21, 19, 0.72)",
+      border: "rgba(214, 209, 199, 0.22)",
+      glow: "rgba(214, 209, 199, 0.14)",
+      textColor: "#F4F0E8",
+      subtextColor: "#ABA69B",
     },
     keywords: ["frais", "citrus", "élégant", "marbre", "intemporel", "minimaliste", "cristallin"],
     animationStyle: "architectural",
@@ -117,54 +115,47 @@ export const ATMOSPHERES: Record<PerfumeAtmosphere, AtmosphereConfig> = {
   "FÉMININE & SEXY": {
     id: "FÉMININE & SEXY",
     name: "FÉMININE & SEXY",
-    tagline: "Sensuelle, Envoûtante & Séductrice",
-    subtitle: "Pétales de Rose Pourpre & Voile de Soie Voluptueux",
+    tagline: "La volupté en clair-obscur",
+    subtitle: "Soie bordeaux, pétales sombres et fumée d'encens",
     description:
-      "Drapé de soie pourpre glissant dans la pénombre, pétales de rose carmin en lévitation, volutes de fumée parfumée et lumière chaude et sensuelle.",
+      "Drapé de soie pourpre en mouvement lent, pétales veloutés et lumière chaude. Une sensualité feutrée, intime et inoubliable.",
     visualIdentity:
-      "Soie rouge ondulant au ralenti • Pétales de rose flottant dans les airs • Éclairage cinématographique intime • Effets de fumée voluptueux • Palette bordeaux, rouge profond, rose et noir.",
-    // Default video loop for crimson silk & petals
-    defaultVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-    defaultPosterUrl: "/brand/hero-bottles.png",
+      "Soie oxblood, pétales de rose carmin, voile d'encens et reflets cuivrés.",
+    defaultVideoUrl: "",
+    defaultPosterUrl: "/brand/campaign-atmosphere-feminine.jpg",
     palette: {
-      name: "Pourpre Impérial & Pétales Roses",
-      primary: "#FB7185", // Rose petal / crimson
-      secondary: "#E11D48",
-      accent: "#FDA4AF",
-      background: "#0E0407",
-      surface: "#1A060F",
-      cardBg: "rgba(26, 6, 15, 0.8)",
-      border: "rgba(251, 113, 133, 0.35)",
-      glow: "rgba(225, 29, 72, 0.25)",
-      textColor: "#FFF1F2",
-      subtextColor: "#FDA4AF",
+      name: "Oxblood & Rose Velours",
+      primary: "#D47A8A",
+      secondary: "#6A1D2E",
+      accent: "#EBC0C8",
+      background: "#0E0709",
+      surface: "#180B0F",
+      cardBg: "rgba(24, 11, 15, 0.78)",
+      border: "rgba(212, 122, 138, 0.26)",
+      glow: "rgba(106, 29, 46, 0.35)",
+      textColor: "#F7EEF0",
+      subtextColor: "#C5A8AE",
     },
     keywords: ["floral", "rose", "soie", "sensuel", "sexy", "bordeaux", "pourpre", "envoûtant"],
     animationStyle: "sensual",
   },
 };
 
-/**
- * Returns the atmosphere configuration for a given atmosphere name,
- * with graceful fallback to 'LUXE'.
- */
 export function getAtmosphereConfig(atmosphere?: string): AtmosphereConfig {
   if (!atmosphere) return ATMOSPHERES["LUXE"];
   const normalized = atmosphere.toUpperCase().trim();
   if (normalized.includes("SAUVAGE")) return ATMOSPHERES["SAUVAGE"];
-  if (normalized.includes("FEMININE") || normalized.includes("FÉMININE") || normalized.includes("SEXY"))
+  if (
+    normalized.includes("FEMININE") ||
+    normalized.includes("FÉMININE") ||
+    normalized.includes("SEXY")
+  )
     return ATMOSPHERES["FÉMININE & SEXY"];
   if (normalized.includes("CLASS")) return ATMOSPHERES["CLASS"];
   if (normalized.includes("LUXE")) return ATMOSPHERES["LUXE"];
   return ATMOSPHERES["LUXE"];
 }
 
-/**
- * Resolves the effective video URL for a product based on priority:
- * 1. Custom product video URL (if configured)
- * 2. Category default video URL
- * 3. Empty string if none
- */
 export function getProductEffectiveVideo(
   product?: {
     atmosphere?: PerfumeAtmosphere;

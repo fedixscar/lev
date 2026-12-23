@@ -1,13 +1,24 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
-import { X, ZoomIn, ZoomOut, RotateCcw, ShieldCheck, Sparkles, Eye } from "lucide-react";
-import { GoldStarLozenge } from "@/components/ui/LuxuryIcons";
-import { WaveMonogram } from "@/components/brand/WaveMonogram";
+import { X, ZoomIn, ZoomOut, RotateCcw, ShieldCheck, Box, Eye } from "lucide-react";
 import { Product } from "@/types";
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/context/LanguageContext";
+import { resolveEditorialProductImage } from "@/lib/editorialMedia";
+
+const PerfumeBottle3D = dynamic(
+  () => import("@/components/brand/PerfumeBottle3D").then((m) => m.PerfumeBottle3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex items-center justify-center text-xs uppercase tracking-[0.16em] text-[#A49B8F]">
+        Chargement du flacon 3D…
+      </div>
+    ),
+  }
+);
 
 interface BottleViewerModalProps {
   product: Product;
@@ -16,22 +27,22 @@ interface BottleViewerModalProps {
 }
 
 export function BottleViewerModal({ product, isOpen, onClose }: BottleViewerModalProps) {
-  const { t } = useLanguage();
+  const [mode, setMode] = useState<"3d" | "photo">("photo");
   const [zoomLevel, setZoomLevel] = useState<number>(1);
-  const [activeAngle, setActiveAngle] = useState<number>(0); // 0 to 360 deg
+  const [activeAngle, setActiveAngle] = useState<number>(0);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
-  const [isRotating, setIsRotating] = useState<boolean>(false);
 
-  // Collect available images
   const images = [
-    product.images.main,
-    product.images.packaging,
-    ...(Array.isArray(product.images.gallery) ? product.images.gallery : []),
-    product.images.lifestyle,
-    product.images.bottleOnly,
+    resolveEditorialProductImage(product.images?.main, {
+      collectionSlug: product.collectionSlug,
+      atmosphere: product.atmosphere,
+    }),
+    product.images?.packaging,
+    ...(Array.isArray(product.images?.gallery) ? product.images.gallery : []),
+    product.images?.lifestyle,
+    product.images?.bottleOnly,
   ].filter((img, idx, arr): img is string => Boolean(img) && arr.indexOf(img) === idx);
 
-  // Close on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -46,218 +57,246 @@ export function BottleViewerModal({ product, isOpen, onClose }: BottleViewerModa
     };
   }, [isOpen, onClose]);
 
-  // Automatic gentle rotation toggle
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isRotating && isOpen) {
-      interval = setInterval(() => {
-        setActiveAngle((prev) => (prev + 2) % 360);
-      }, 50);
-    }
-    return () => clearInterval(interval);
-  }, [isRotating, isOpen]);
-
   if (!isOpen) return null;
 
-  const currentImage = images[activeImageIndex] || product.images.main;
+  const currentImage = images[activeImageIndex] || images[0];
 
   const craftPoints = [
-    { title: "Verre Cristallin 120g", desc: "Poli à la flamme, transparence optique et fond de flacon épais." },
-    { title: "Capot Zamak Aimanté", desc: "Métal massif brossé, fermeture magnétique au clic feutré luxueux." },
-    { title: "Nébuliseur Haute Précision", desc: "Pompe micro-aérosol diffusant un nuage ultra-fin de 0.08ml." },
-    { title: "Macération 90 Jours", desc: "Mûrissement prolongé en cuve inox garantissant rondeur et sillage." },
+    {
+      title: "Verre cristallin 120g",
+      desc: "Poli à la flamme, transparence optique et fond de flacon épais.",
+    },
+    {
+      title: "Capot massif aimanté",
+      desc: "Finition noir mat brossé avec col en laiton et fermeture feutrée.",
+    },
+    {
+      title: "Nébuliseur haute précision",
+      desc: "Pompe micro-aérosol diffusant une brume fine de 0.08ml.",
+    },
+    {
+      title: "Macération 90 jours",
+      desc: "Vieillissement prolongé en cuve inox garantissant rondeur et sillage.",
+    },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-2xl animate-in fade-in duration-300">
-      <div className="relative w-full max-w-5xl rounded-3xl bg-[#0C0B0E] border border-[#DFC68B]/30 shadow-2xl text-white overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Top Header Bar */}
-        <div className="p-4 sm:p-6 border-b border-white/10 flex items-center justify-between shrink-0 bg-black/40">
-          <div className="flex items-center gap-3">
-            <WaveMonogram size="sm" variant="gold" />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-cinzel text-[10px] uppercase tracking-luxury text-[#DFC68B] font-bold">
-                  Haute Parfumerie Artisanale • Studio 360° & Loupe HD
-                </span>
-              </div>
-              <h2 className="font-serif text-lg sm:text-xl text-white font-medium">
-                {product.name}
-              </h2>
-            </div>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bottle-viewer-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/88 backdrop-blur-xl animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-5xl bg-[#0C0B0A] border border-[#C4A46A]/35 text-[#F4F0E8] overflow-hidden flex flex-col max-h-[92vh] shadow-2xl"
+      >
+        <header className="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-4 shrink-0">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#C4A46A]">
+              Atelier verrier — inspection HD & 3D
+            </p>
+            <h2 id="bottle-viewer-title" className="font-display text-2xl font-normal">
+              {product.name}
+            </h2>
           </div>
 
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
-            aria-label="Fermer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Content Body: Left Visual Viewer, Right Craftsmanship Story */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 sm:p-6">
-          {/* Visual Showcase (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col items-center justify-center space-y-4">
-            <div className="relative w-full aspect-[4/5] max-h-[460px] rounded-2xl overflow-hidden bg-gradient-to-b from-black/80 via-black/40 to-black/80 border border-white/10 flex items-center justify-center group shadow-2xl">
-              {/* Studio spotlight gradient */}
-              <div className="absolute inset-0 bg-radial from-[#DFC68B]/10 via-transparent to-transparent pointer-events-none" />
-
-              {/* Dynamic Image with zoom and angle tilt */}
-              <div
-                className="relative w-full h-full transition-transform duration-200"
-                style={{
-                  transform: `scale(${zoomLevel}) rotate(${activeAngle * 0.04}deg)`,
-                }}
+          <div className="flex items-center gap-4">
+            <div className="flex border border-white/15">
+              <button
+                type="button"
+                onClick={() => setMode("photo")}
+                className={cn(
+                  "px-3.5 py-1.5 text-[11px] uppercase tracking-[0.12em] flex items-center gap-1.5 transition-colors cursor-pointer",
+                  mode === "photo"
+                    ? "bg-[#F4F0E8] text-[#0B0A09] font-medium"
+                    : "text-[#A49B8F] hover:text-[#F4F0E8]"
+                )}
               >
-                <Image
-                  src={currentImage}
-                  alt={product.name}
-                  fill
-                  priority
-                  unoptimized={currentImage.startsWith("data:")}
-                  className="object-contain p-4"
+                <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Loupe</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("3d")}
+                className={cn(
+                  "px-3.5 py-1.5 text-[11px] uppercase tracking-[0.12em] flex items-center gap-1.5 transition-colors cursor-pointer",
+                  mode === "3d"
+                    ? "bg-[#F4F0E8] text-[#0B0A09] font-medium"
+                    : "text-[#A49B8F] hover:text-[#F4F0E8]"
+                )}
+              >
+                <Box className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>3D</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer"
+              className="p-2 text-[#A49B8F] hover:text-[#F4F0E8] transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+          </div>
+        </header>
+
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-7 p-6 flex flex-col items-center justify-center gap-4 border-b lg:border-b-0 lg:border-r border-white/10">
+            <div className="relative w-full aspect-[4/5] max-h-[470px] bg-[#080706] border border-white/10 overflow-hidden flex items-center justify-center">
+              {mode === "3d" ? (
+                <PerfumeBottle3D
+                  name={product.name}
+                  subtitle={product.subtitle}
+                  volume={product.formats?.[0]?.size || "100 ML"}
+                  atmosphere={product.atmosphere}
+                  collectionSlug={product.collectionSlug}
+                  interactive
+                  className="w-full h-full"
                 />
-              </div>
+              ) : (
+                <>
+                  <div
+                    className="relative w-full h-full transition-transform duration-200"
+                    style={{
+                      transform: `scale(${zoomLevel}) rotate(${activeAngle * 0.04}deg)`,
+                    }}
+                  >
+                    <Image
+                      src={currentImage}
+                      alt={product.name}
+                      fill
+                      priority
+                      unoptimized={currentImage.startsWith("data:")}
+                      className="object-contain p-4"
+                    />
+                  </div>
 
-              {/* Floating Loupe Zoom Controls */}
-              <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 p-1.5 rounded-full bg-black/75 border border-white/20 backdrop-blur-md">
-                <button
-                  onClick={() => setZoomLevel((z) => Math.max(1, z - 0.25))}
-                  className="p-1.5 rounded-full hover:bg-white/20 transition-colors text-white/80 hover:text-white cursor-pointer"
-                  title="Dézoomer"
-                >
-                  <ZoomOut className="w-4 h-4" />
-                </button>
-                <span className="font-mono text-[10px] text-[#DFC68B] px-1 font-bold">
-                  {Math.round(zoomLevel * 100)}%
-                </span>
-                <button
-                  onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.25))}
-                  className="p-1.5 rounded-full hover:bg-white/20 transition-colors text-white/80 hover:text-white cursor-pointer"
-                  title="Zoomer"
-                >
-                  <ZoomIn className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => {
-                    setZoomLevel(1);
-                    setActiveAngle(0);
-                    setIsRotating(false);
-                  }}
-                  className="p-1.5 rounded-full hover:bg-white/20 transition-colors text-white/80 hover:text-white cursor-pointer"
-                  title="Réinitialiser"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* 360 Spin Toggle Button */}
-              <div className="absolute top-4 left-4 z-20">
-                <button
-                  onClick={() => setIsRotating(!isRotating)}
-                  className={cn(
-                    "px-3 py-1.5 rounded-full border text-[10px] font-cinzel uppercase tracking-luxury font-bold flex items-center gap-1.5 backdrop-blur-md transition-all cursor-pointer shadow-md",
-                    isRotating
-                      ? "bg-[#DFC68B] text-black border-[#DFC68B]"
-                      : "bg-black/75 text-white/90 border-white/20 hover:border-[#DFC68B]"
-                  )}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{isRotating ? "Rotation Active" : "Rotation Studio 360°"}</span>
-                </button>
-              </div>
+                  <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1 border border-white/20 bg-[#0B0A09]/85 backdrop-blur-md px-2 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setZoomLevel((z) => Math.max(1, z - 0.25))}
+                      aria-label="Dézoomer"
+                      className="p-1.5 text-[#CBC3B6] hover:text-[#F4F0E8] cursor-pointer"
+                    >
+                      <ZoomOut className="w-4 h-4" />
+                    </button>
+                    <span className="font-mono text-[11px] text-[#C4A46A] px-1 tabular-nums">
+                      {Math.round(zoomLevel * 100)}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.25))}
+                      aria-label="Zoomer"
+                      className="p-1.5 text-[#CBC3B6] hover:text-[#F4F0E8] cursor-pointer"
+                    >
+                      <ZoomIn className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setZoomLevel(1);
+                        setActiveAngle(0);
+                      }}
+                      aria-label="Réinitialiser le zoom"
+                      className="p-1.5 text-[#CBC3B6] hover:text-[#F4F0E8] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
-            {/* Angle Slider */}
-            <div className="w-full flex items-center gap-3 px-2">
-              <span className="font-cinzel text-[10px] uppercase text-white/60 tracking-wider shrink-0">
-                Angle Studio :
-              </span>
-              <input
-                type="range"
-                min="0"
-                max="360"
-                value={activeAngle}
-                onChange={(e) => setActiveAngle(Number(e.target.value))}
-                className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#DFC68B]"
-              />
-              <span className="font-mono text-xs text-[#DFC68B] w-10 text-right shrink-0">
-                {activeAngle}°
-              </span>
-            </div>
-
-            {/* Thumbnail selector */}
-            <div className="flex gap-2 overflow-x-auto pb-1 max-w-full">
-              {images.map((img, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveImageIndex(i)}
-                  className={cn(
-                    "relative w-14 h-16 rounded-xl overflow-hidden border transition-all shrink-0 cursor-pointer bg-black/60",
-                    activeImageIndex === i
-                      ? "border-[#DFC68B] scale-105 shadow-md shadow-[#DFC68B]/20"
-                      : "border-white/15 opacity-60 hover:opacity-100"
-                  )}
-                >
-                  <Image
-                    src={img}
-                    alt={`Aperçu ${i + 1}`}
-                    fill
-                    unoptimized={img.startsWith("data:")}
-                    className="object-cover"
+            {mode === "photo" && (
+              <>
+                <div className="w-full flex items-center gap-3">
+                  <label
+                    htmlFor="bottle-angle-slider"
+                    className="text-[10px] uppercase tracking-[0.14em] text-[#A49B8F] shrink-0"
+                  >
+                    Inclinaison
+                  </label>
+                  <input
+                    id="bottle-angle-slider"
+                    type="range"
+                    min="0"
+                    max="360"
+                    value={activeAngle}
+                    onChange={(e) => setActiveAngle(Number(e.target.value))}
+                    className="w-full h-[2px] bg-white/20 appearance-none cursor-pointer accent-[#C4A46A]"
                   />
-                </button>
-              ))}
-            </div>
+                  <span className="font-mono text-xs text-[#C4A46A] w-10 text-right tabular-nums">
+                    {activeAngle}°
+                  </span>
+                </div>
+
+                {images.length > 1 && (
+                  <div className="flex gap-2 overflow-x-auto pb-1 max-w-full">
+                    {images.map((img, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setActiveImageIndex(i)}
+                        aria-label={`Vue ${i + 1}`}
+                        className={cn(
+                          "relative w-14 h-16 overflow-hidden border shrink-0 cursor-pointer transition-opacity",
+                          activeImageIndex === i
+                            ? "border-[#C4A46A] opacity-100"
+                            : "border-white/15 opacity-55 hover:opacity-100"
+                        )}
+                      >
+                        <Image
+                          src={img}
+                          alt={`${product.name} vue ${i + 1}`}
+                          fill
+                          unoptimized={img.startsWith("data:")}
+                          className="object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
-          {/* Craftsmanship & Flacon Engineering (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#DFC68B]/10 border border-[#DFC68B]/30 text-[#DFC68B]">
-                <GoldStarLozenge size={12} className="text-[#DFC68B]" />
-                <span className="font-cinzel text-[10px] uppercase tracking-luxury font-bold">
-                  Ingénierie & Savoir-Faire
-                </span>
+          <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[#C4A46A]">
+                  Ingénierie & savoir-faire
+                </p>
+                <h3 className="font-display text-3xl font-normal">
+                  Anatomie du flacon
+                </h3>
+                <p className="text-xs sm:text-sm text-[#A49B8F] leading-relaxed">
+                  Façonné pour préserver la volatilité des essences méditerranéennes et orientales.
+                </p>
               </div>
 
-              <h3 className="font-serif text-2xl text-white font-light">
-                Anatomie d&apos;un Flacon Lévania
-              </h3>
-
-              <p className="text-xs text-white/70 leading-relaxed font-light">
-                Chaque flacon Lévania est une œuvre d&apos;art verrière façonnée pour préserver l&apos;intégrité moléculaire des essences les plus nobles de la Méditerranée et de l&apos;Orient.
-              </p>
-
-              {/* Craft Points Grid */}
-              <div className="space-y-3 pt-2">
-                {craftPoints.map((pt, i) => (
-                  <div
-                    key={i}
-                    className="p-3.5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#DFC68B]/30 transition-colors"
-                  >
-                    <span className="font-cinzel text-xs font-bold text-[#DFC68B] block mb-0.5">
+              <dl className="divide-y divide-white/10 border-y border-white/10">
+                {craftPoints.map((pt) => (
+                  <div key={pt.title} className="py-4 space-y-1">
+                    <dt className="text-xs uppercase tracking-[0.12em] text-[#F4F0E8]">
                       {pt.title}
-                    </span>
-                    <span className="text-[11px] text-white/80 font-light block leading-relaxed">
-                      {pt.desc}
-                    </span>
+                    </dt>
+                    <dd className="text-xs text-[#A49B8F] leading-relaxed">{pt.desc}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
             </div>
 
-            {/* Seal & Certification Footer */}
-            <div className="p-4 rounded-2xl bg-[#DFC68B]/10 border border-[#DFC68B]/20 flex items-center gap-3">
-              <ShieldCheck className="w-6 h-6 text-[#DFC68B] shrink-0" />
-              <div className="text-[11px]">
-                <strong className="text-white font-semibold block">
-                  Scellé et Poinçonné à la Main
+            <div className="flex items-start gap-3 p-4 border border-[#C4A46A]/30 bg-white/[0.02]">
+              <ShieldCheck className="w-5 h-5 text-[#C4A46A] shrink-0 mt-0.5" strokeWidth={1.5} />
+              <div className="text-xs space-y-0.5">
+                <strong className="text-[#F4F0E8] font-medium block">
+                  Scellé et poinçonné à la main
                 </strong>
-                <span className="text-white/70">
-                  Numéro de série gravé au laser sous le culot du flacon avec certificat numérique.
+                <span className="text-[#A49B8F]">
+                  Numéro de lot gravé et certificat numérique vérifiable par QR code.
                 </span>
               </div>
             </div>

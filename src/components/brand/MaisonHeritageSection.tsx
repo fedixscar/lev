@@ -1,140 +1,142 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { WaveMonogram } from "./WaveMonogram";
-import { ArrowRight, ShieldCheck, Award } from "lucide-react";
-import { GoldStarLozenge } from "@/components/ui/LuxuryIcons";
+import { ArrowRight } from "lucide-react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { CAMPAIGN_MEDIA } from "@/lib/editorialMedia";
 import { useLanguage } from "@/context/LanguageContext";
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export function MaisonHeritageSection() {
   const { t } = useLanguage();
+  const imgWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      const img = imgWrapRef.current?.querySelector(".parallax-img");
+      if (img && imgWrapRef.current) {
+        gsap.fromTo(
+          img,
+          { yPercent: -6, scale: 1.12 },
+          {
+            yPercent: 6,
+            scale: 1.12,
+            ease: "none",
+            scrollTrigger: {
+              trigger: imgWrapRef.current,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+    }, imgWrapRef);
+    return () => ctx.revert();
+  }, []);
+
+  const specs = [
+    {
+      label: t("heritage.spec1_label", "Concentration"),
+      value: t("heritage.spec1_val", "28% extrait pur, macération 90 jours"),
+    },
+    {
+      label: t("heritage.spec2_label", "Écrin"),
+      value: t("heritage.spec2_val", "Cylindre rigide vert olive offert"),
+    },
+    {
+      label: t("heritage.spec3_label", "Authenticité"),
+      value: t("heritage.spec3_val", "Certificat numérique QR nominatif"),
+    },
+    {
+      label: t("heritage.spec4_label", "Expédition"),
+      value: t("heritage.spec4_val", "24 à 48h partout en Tunisie"),
+    },
+  ];
+
   return (
-    <section className="py-24 sm:py-32 bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2] relative overflow-hidden">
-      {/* Background soft ambient accents */}
-      <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-[#C7A66A]/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[#541B28]/8 rounded-full blur-[140px] pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-14 items-center">
-          {/* Left Column: Authentic Dual Cylinder Imagery & Craft Pedestal */}
-          <div className="lg:col-span-6 relative">
-            <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-white dark:bg-[#180B10] border border-[#541B28]/20 dark:border-[#C7A66A]/25 shadow-2xl group">
-              <Image
-                src="/brand/cylinders-dual.jpg"
-                alt="Écrins cylindriques Lévania Parfums"
-                fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover group-hover:scale-105 transition-transform duration-1000"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#23181A]/80 via-[#23181A]/10 to-transparent opacity-60" />
-
-              {/* Floating Bottom Emblem Badge */}
-              <div className="absolute bottom-6 left-6 right-6 p-5 rounded-2xl bg-white/95 dark:bg-[#180B10]/95 backdrop-blur-xl border border-[#541B28]/20 dark:border-[#C7A66A]/30 shadow-xl flex items-center gap-4">
-                <WaveMonogram size="md" variant="gold" withSeal />
-                <div>
-                  <span className="text-[10px] uppercase tracking-widest text-[#852538] dark:text-[#DFC68B] font-bold block">
-                    {t("heritage.arch_label", "Architecture & Conservation")}
-                  </span>
-                  <h4 className="font-serif text-base text-[#23181A] dark:text-[#FAF7F2] font-semibold">
-                    {t("heritage.pedestal_title", "L'Écrin Cylindrique Vert Olive & Or")}
-                  </h4>
-                  <p className="text-[11px] text-[#756B6D] dark:text-[#B0A0A4] mt-0.5">
-                    {t("heritage.pedestal_desc", "Protection absolue contre la lumière pour préserver la macération des huiles.")}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Accent Floating Badge Top Right */}
-            <div className="absolute -top-4 -right-4 hidden sm:flex items-center gap-2.5 px-4.5 py-2 rounded-full bg-[#541B28] text-[#FAF7F2] border border-[#C7A66A]/40 shadow-xl font-cinzel text-[11px] tracking-luxury uppercase">
-              <GoldStarLozenge size={12} className="text-[#DFC68B]" />
-              <span>{t("heritage.craft_badge", "Artisanat du Cap Bon • 2026")}</span>
-            </div>
+    <section id="atelier" className="w-full bg-[var(--bg-surface)] text-[var(--ink-primary)] border-t border-[var(--border-hairline)]">
+      <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12">
+        {/* Left: Full-bleed Studio Packaging Photograph with Parallax + Curtain Reveal */}
+        <div
+          ref={imgWrapRef}
+          className="curtain-reveal lg:col-span-6 relative aspect-[4/5] lg:aspect-auto lg:min-h-[760px] overflow-hidden bg-[#181512]"
+        >
+          <div className="parallax-img relative w-full h-full">
+            <Image
+              src={CAMPAIGN_MEDIA.cylindersAtelier}
+              alt="Écrins cylindriques vert olive et flacon Lévania sur travertin"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
+            />
           </div>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0A09]/60 via-transparent to-transparent" />
+          <span className="pointer-events-none absolute bottom-6 left-6 text-[10px] uppercase tracking-[0.2em] text-[#F4F0E8]/85 bg-[#0B0A09]/55 backdrop-blur-md border border-white/15 px-3 py-1.5">
+            Cap Bon · Nabeul — Atelier Lévania
+          </span>
+        </div>
 
-          {/* Right Column: Editorial Narrative & Craft Commitments */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white dark:bg-[#180B10] border border-[#541B28]/20 dark:border-[#C7A66A]/25 font-cinzel text-[11px] text-[#541B28] dark:text-[#DFC68B] uppercase tracking-luxury font-bold shadow-xs">
-              <Award className="w-3.5 h-3.5 text-[#C7A66A]" />
-              <span>{t("heritage.tag", "Artisanat & Savoir-Faire • Nabeul")}</span>
-            </div>
-
-            <h2 className="font-serif text-3xl sm:text-5xl text-burgundy-gradient font-light leading-tight">
-              {t("heritage.title", "L'Héritage Artisanal Lévania")}
-            </h2>
-
-            <p className="text-sm sm:text-base text-[#5A4B4E] dark:text-[#DCD0D3] leading-relaxed">
-              {t("heritage.p1", "Lévania célèbre les richesses de la Méditerranée et la splendeur des traditions parfumées tunisiennes. De l'oranger de Nabeul aux oliveraies séculaires du Sahel, chaque accord est façonné avec une précision d'orfèvre.")}
+        {/* Right: Quiet Editorial Manifesto */}
+        <div className="lg:col-span-6 px-6 sm:px-12 lg:px-20 py-20 lg:py-28 flex flex-col justify-between gap-14">
+          <div className="space-y-8 reveal-section">
+            <p className="text-xs tracking-[0.14em] text-[var(--accent-brass)]">
+              {t("heritage.tag", "L'atelier du Cap Bon")}
             </p>
 
-            <blockquote className="p-5 rounded-2xl bg-white dark:bg-[#180B10] border-l-4 border-[#541B28] dark:border-[#C7A66A] shadow-xs font-serif italic text-sm text-[#23181A] dark:text-[#FAF7F2] leading-relaxed">
-              &laquo; {t("heritage.quote", "Nous créons des parfums authentiques qui marquent les esprits et durent toute la journée, protégés dans un écrin digne des plus grands noms.")} &raquo;
-              <span className="block text-[10px] uppercase font-sans font-bold text-[#852538] dark:text-[#DFC68B] tracking-widest mt-2 not-italic">
-                &mdash; {t("heritage.atelier_sign", "L'Atelier Lévania Parfums")}
-              </span>
+            <h2 className="font-display text-fluid-display font-normal text-[var(--ink-primary)]">
+              {t("heritage.title", "La matière avant tout.")}
+            </h2>
+
+            <p className="text-[15px] sm:text-base text-[var(--ink-secondary)] leading-[1.75] max-w-lg font-light">
+              {t(
+                "heritage.p1",
+                "Des fleurs d'oranger cueillies à l'aube à Nabeul jusqu'aux bois fumés d'Orient, chaque flacon Lévania est pensé comme un objet durable : verre épais, capot magnétique noir mat et cylindre protecteur opaque."
+              )}
+            </p>
+
+            <blockquote className="border-l border-[#C4A46A] pl-6 rtl:border-l-0 rtl:border-r rtl:pl-0 rtl:pr-6 py-1 max-w-md">
+              <p className="font-display italic text-xl sm:text-2xl leading-snug text-[var(--ink-primary)]">
+                «{" "}
+                {t(
+                  "heritage.quote",
+                  "Un grand parfum ne s'annonce pas : il laisse un souvenir exact."
+                )}{" "}
+                »
+              </p>
             </blockquote>
+          </div>
 
-            {/* 3 Pillars List */}
-            <div className="space-y-3.5 pt-2">
-              <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-white/80 dark:bg-[#180B10]/80 border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-xs">
-                <div className="w-9 h-9 rounded-xl bg-[#541B28]/10 dark:bg-[#C7A66A]/15 text-[#541B28] dark:text-[#DFC68B] flex items-center justify-center shrink-0 font-serif font-bold text-sm">
-                  1
+          <div className="space-y-10">
+            <dl className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
+              {specs.map((spec) => (
+                <div
+                  key={spec.label}
+                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6 text-sm"
+                >
+                  <dt className="text-[var(--ink-muted)] shrink-0">{spec.label}</dt>
+                  <dd className="text-[var(--ink-primary)] sm:text-right rtl:sm:text-left font-normal">
+                    {spec.value}
+                  </dd>
                 </div>
-                <div>
-                  <h4 className="font-serif text-sm font-bold text-[#23181A] dark:text-[#FAF7F2]">
-                    {t("heritage.pillar1_title", "Ingrédients Purs & Longue Tenue (14h+)")}
-                  </h4>
-                  <p className="text-xs text-[#756B6D] dark:text-[#B0A0A4] mt-0.5 leading-relaxed">
-                    {t("heritage.pillar1_desc", "Néroli pur de Nabeul, safran, bois d'olivier et oud. Forte concentration en huiles parfumées pour un sillage durable.")}
-                  </p>
-                </div>
-              </div>
+              ))}
+            </dl>
 
-              <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-white/80 dark:bg-[#180B10]/80 border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-xs">
-                <div className="w-9 h-9 rounded-xl bg-[#541B28]/10 dark:bg-[#C7A66A]/15 text-[#541B28] dark:text-[#DFC68B] flex items-center justify-center shrink-0 font-serif font-bold text-sm">
-                  2
-                </div>
-                <div>
-                  <h4 className="font-serif text-sm font-bold text-[#23181A] dark:text-[#FAF7F2]">
-                    {t("heritage.pillar2_title", "Écrin Cylindrique Offert pour Chaque Flacon")}
-                  </h4>
-                  <p className="text-xs text-[#756B6D] dark:text-[#B0A0A4] mt-0.5 leading-relaxed">
-                    {t("heritage.pillar2_desc", "Boîte rigide vert olive et or qui protège le parfum de la lumière. Idéal et prêt à offrir en cadeau.")}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-white/80 dark:bg-[#180B10]/80 border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-xs">
-                <div className="w-9 h-9 rounded-xl bg-[#541B28]/10 dark:bg-[#C7A66A]/15 text-[#541B28] dark:text-[#DFC68B] flex items-center justify-center shrink-0 font-serif font-bold text-sm">
-                  3
-                </div>
-                <div>
-                  <h4 className="font-serif text-sm font-bold text-[#23181A] dark:text-[#FAF7F2]">
-                    {t("heritage.pillar3_title", "Flacon Dédié avec Certificat QR & Nom du Client")}
-                  </h4>
-                  <p className="text-xs text-[#756B6D] dark:text-[#B0A0A4] mt-0.5 leading-relaxed">
-                    {t("heritage.pillar3_desc", "Chaque bouteille porte un QR code exclusif qui affiche sur votre téléphone votre certificat nominatif officiel.")}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2 flex flex-col sm:flex-row items-center gap-4">
-              <Link
-                href="/collections"
-                className="w-full sm:w-auto px-8 py-3.5 rounded-full luxury-btn-primary flex items-center justify-center gap-2"
-              >
-                <span>{t("heritage.cta_collections", "Découvrir nos Collections")}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#DFC68B] rtl:rotate-180" />
+            <div className="flex flex-wrap items-center gap-8">
+              <Link href="/collections" className="atelier-link-underline">
+                <span>{t("heritage.cta_collections", "Explorer les collections")}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" strokeWidth={1.5} />
               </Link>
-
-              <Link
-                href="/compose-box"
-                className="w-full sm:w-auto px-8 py-3.5 rounded-full luxury-btn-secondary flex items-center justify-center gap-2"
-              >
-                <span>{t("heritage.cta_gift", "Composer un Coffret Cadeau")}</span>
+              <Link href="/compose-box" className="atelier-link-underline">
+                <span>{t("heritage.cta_gift", "Composer un coffret")}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" strokeWidth={1.5} />
               </Link>
             </div>
           </div>

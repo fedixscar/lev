@@ -12,11 +12,11 @@ import { useCart } from "@/context/CartContext";
 import { useNotification } from "@/context/NotificationContext";
 import { getAllProducts } from "@/lib/catalogue";
 import { getLocalizedProduct } from "@/lib/i18n/catalogueLocale";
+import { resolveEditorialProductImage } from "@/lib/editorialMedia";
 import { formatTND } from "@/lib/utils";
-import { Flame, ShoppingBag, Heart, Trash2, ArrowRight } from "lucide-react";
-import { AmbientWaveBackdrop } from "@/components/brand/AmbientWaveBackdrop";
-import { GoldStarLozenge } from "@/components/ui/LuxuryIcons";
+import { ShoppingBag, Heart, Trash2, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { Product } from "@/types";
 
 interface RealOrder {
   id: string;
@@ -37,19 +37,27 @@ export default function AccountPage() {
   const { addItem, setIsCartOpen } = useCart();
   const { showToast } = useNotification();
   const [orders, setOrders] = useState<RealOrder[]>([]);
+  const [catalogue, setCatalogue] = useState<Product[]>([]);
 
-  const allCatalogueProducts = getAllProducts();
-  const wishlistedProducts = allCatalogueProducts
+  useEffect(() => {
+    setCatalogue(getAllProducts());
+  }, []);
+
+  const wishlistedProducts = catalogue
     .filter((p) => wishlist.includes(p.id) || wishlist.includes(p.slug))
     .map((p) => getLocalizedProduct(p, locale));
 
-  const handleAddWishlistToCart = (prod: any) => {
+  const handleAddWishlistToCart = (prod: Product) => {
     const fmt = prod.formats[0];
+    const img = resolveEditorialProductImage(prod.images?.main, {
+      collectionSlug: prod.collectionSlug,
+      atmosphere: prod.atmosphere,
+    });
     addItem({
       productId: prod.id,
       productName: prod.name,
       productSlug: prod.slug,
-      image: prod.images.main,
+      image: img,
       formatSize: fmt.size,
       unitPriceTND: fmt.priceTND,
       unitPriceMillimes: fmt.priceMillimes,
@@ -57,8 +65,8 @@ export default function AccountPage() {
     });
     setIsCartOpen(true);
     showToast(
-      "Flacon Ajouté au Panier",
-      `${prod.name} (${fmt.size}) a été transféré vers votre panier avec soin.`,
+      "Ajouté au panier",
+      `${prod.name} (${fmt.size})`,
       "luxury"
     );
   };
@@ -84,266 +92,290 @@ export default function AccountPage() {
     }
   }, [user]);
 
+  const referralCode = user
+    ? `LEV-${(user.name || "MEMBRE").split(" ")[0].toUpperCase()}`
+    : "LEVANIA-VIP";
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] dark:bg-[#0E0709] text-[#23181A] dark:text-[#FAF7F2] selection:bg-[#541B28] selection:text-[#FAF7F2] relative overflow-x-hidden">
-      <AmbientWaveBackdrop expression="signature" opacity={0.22} />
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <Navbar />
 
-      <main className="flex-1 pt-36 sm:pt-44 pb-28 sm:pb-36 relative z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 pt-32 sm:pt-40 pb-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-16">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-8 mb-10 border-b border-[#541B28]/15 dark:border-[#C7A66A]/20">
-            <div>
-              <div className="luxury-pill mb-3 inline-flex items-center gap-2">
-                <GoldStarLozenge size={12} className="text-[#C7A66A]" />
-                <span className="font-cinzel text-[10px] tracking-grand uppercase text-[#541B28] dark:text-[#DFC68B] font-bold">
-                  {t("account.privilege_badge", "Espace Privilège Membre")}
-                </span>
-              </div>
-              <h1 className="font-serif text-3xl sm:text-5xl text-burgundy-gradient dark:text-[#DFC68B] font-light mt-1">
-                {t("account.welcome", "Bienvenue, {name}").replace("{name}", user?.name || t("account.default_name", "Cher Connaisseur"))}
+          <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-8 border-b border-[var(--border-hairline)]">
+            <div className="space-y-2">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--accent-brass)]">
+                {t("account.privilege_badge", "Espace membre")}
+              </p>
+              <h1 className="font-display text-4xl sm:text-5xl font-normal">
+                {t("account.welcome", "Bienvenue, {name}").replace(
+                  "{name}",
+                  user?.name || t("account.default_name", "Cher Connaisseur")
+                )}
               </h1>
-              <p className="text-xs sm:text-sm text-[#756B6D] dark:text-[#A8989C] mt-1 font-light">
+              <p className="text-sm text-[var(--ink-muted)]">
                 {user?.email ? (
-                  <span>{t("account.certified_account", "Compte certifié • {email}").replace("{email}", user.email)}</span>
+                  t("account.certified_account", "Compte certifié — {email}").replace(
+                    "{email}",
+                    user.email
+                  )
                 ) : (
-                  <Link href="/login?redirect=/account" className="text-[#541B28] dark:text-[#DFC68B] font-semibold underline underline-offset-2 hover:opacity-80">
-                    {t("account.connect_sync", "Connectez-vous pour synchroniser vos flacons et points →")}
+                  <Link
+                    href="/login?redirect=/account"
+                    className="underline underline-offset-4 hover:text-[var(--ink-primary)]"
+                  >
+                    {t(
+                      "account.connect_sync",
+                      "Connectez-vous pour synchroniser vos flacons et points"
+                    )}
                   </Link>
                 )}
               </p>
             </div>
 
-            <div className="flex gap-3">
-              <Link
-                href="/account/luck"
-                className="px-7 py-3.5 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] font-cinzel text-xs font-bold uppercase tracking-luxury transition-all flex items-center gap-2 shadow-md hover:shadow-lg active:scale-98"
-              >
-                <Flame className="w-4 h-4 text-[#C7A66A]" />
-                <span>{t("account.spin_wheel_btn", "Lancer la Roue")}</span>
-              </Link>
-            </div>
-          </div>
+            <Link href="/account/luck" className="px-7 py-3.5 luxury-btn-primary w-fit">
+              <span>{t("account.spin_wheel_btn", "La Roue")}</span>
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" strokeWidth={1.5} />
+            </Link>
+          </header>
 
-          {/* Quick Balance Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-14">
-            {/* Luck Card */}
-            <div className="p-7 rounded-3xl bg-white dark:bg-[#180B10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-sm hover:shadow-md transition-shadow">
-              <span className="font-cinzel text-[10px] uppercase tracking-luxury text-[#541B28] dark:text-[#DFC68B] font-bold block mb-1">
+          {/* Clean Hairline Metrics Grid */}
+          <section
+            aria-label="Synthèse du compte"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)]"
+          >
+            <div className="bg-[var(--bg-canvas)] p-7 flex flex-col justify-between gap-4">
+              <span className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
                 {t("account.luck_balance_title", "Solde de Luck")}
               </span>
-              <div className="font-serif text-3xl sm:text-4xl text-burgundy-gradient dark:text-[#DFC68B] font-medium">
-                {luckBalance} Luck
+              <div>
+                <p className="font-display text-4xl font-normal tabular-nums">
+                  {luckBalance}
+                </p>
+                <p className="text-xs text-[var(--ink-secondary)] mt-1">
+                  {t("account.wave_label", "Vague :")} {currentTier || t("account.none_wave", "Aucune")}
+                </p>
               </div>
-              <span className="text-xs text-[#23181A] dark:text-[#FAF7F2] block mt-1.5 font-light">
-                {t("account.wave_label", "Vague :")} <strong className="font-semibold text-[#541B28] dark:text-[#DFC68B]">{currentTier || t("account.none_wave", "Aucune")}</strong>
-              </span>
-              <Link href="/account/luck" className="font-cinzel text-[11px] text-[#541B28] dark:text-[#DFC68B] font-bold tracking-luxury uppercase hover:underline mt-4 inline-block">
-                {t("account.tour_wheel", "Tourner la Roue →")}
+              <Link href="/account/luck" className="atelier-link-underline w-fit">
+                {t("account.tour_wheel", "Tourner la Roue")}
               </Link>
             </div>
 
-            {/* Loyalty Points */}
-            <div className="p-7 rounded-3xl bg-white dark:bg-[#180B10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-sm hover:shadow-md transition-shadow">
-              <span className="font-cinzel text-[10px] uppercase tracking-luxury text-[#541B28] dark:text-[#DFC68B] font-bold block mb-1">
-                {t("account.loyalty_points_title", "Points Fidélité")}
+            <div className="bg-[var(--bg-canvas)] p-7 flex flex-col justify-between gap-4">
+              <span className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+                {t("account.loyalty_points_title", "Points fidélité")}
               </span>
-              <div className="font-serif text-3xl sm:text-4xl text-[#23181A] dark:text-[#FAF7F2] font-medium">
-                {loyaltyPoints} {t("account.points_suffix", "Points")}
+              <div>
+                <p className="font-display text-4xl font-normal tabular-nums">
+                  {loyaltyPoints}
+                </p>
+                <p className="text-xs text-[var(--ink-secondary)] mt-1">
+                  {t("account.convert_discount", "Remise : {val} TND").replace(
+                    "{val}",
+                    (loyaltyPoints * 0.1).toFixed(3)
+                  )}
+                </p>
               </div>
-              <span className="text-xs text-[#756B6D] dark:text-[#A8989C] block mt-1.5 font-light">
-                {t("account.convert_discount", "Remise possible : {val} TND").replace("{val}", (loyaltyPoints * 0.1).toFixed(3))}
-              </span>
-              <Link href="/account/loyalty" className="font-cinzel text-[11px] text-[#541B28] dark:text-[#DFC68B] font-bold tracking-luxury uppercase hover:underline mt-4 inline-block">
-                {t("account.convert_btn", "Convertir →")}
+              <Link href="/account/loyalty" className="atelier-link-underline w-fit">
+                {t("account.convert_btn", "Convertir")}
               </Link>
             </div>
 
-            {/* XP Level */}
-            <div className="p-7 rounded-3xl bg-white dark:bg-[#180B10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-sm hover:shadow-md transition-shadow">
-              <span className="font-cinzel text-[10px] uppercase tracking-luxury text-[#541B28] dark:text-[#DFC68B] font-bold block mb-1">
-                {t("account.xp_level_title", "Niveau d'Expérience")}
+            <div className="bg-[var(--bg-canvas)] p-7 flex flex-col justify-between gap-4">
+              <span className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+                {t("account.xp_level_title", "Expérience")}
               </span>
-              <div className="font-serif text-3xl sm:text-4xl text-[#541B28] dark:text-[#DFC68B] font-medium">
-                {t("account.level_prefix", "Niveau {n}").replace("{n}", String(xpLevel))}
+              <div>
+                <p className="font-display text-4xl font-normal tabular-nums">
+                  {t("account.level_prefix", "Niveau {n}").replace("{n}", String(xpLevel))}
+                </p>
+                <p className="text-xs text-[var(--ink-secondary)] mt-1">
+                  {t("account.title_connoisseur", "Connaisseur averti")}
+                </p>
               </div>
-              <span className="text-xs text-[#756B6D] dark:text-[#A8989C] block mt-1.5 font-light">
-                {t("account.title_connoisseur", "Titre : Connaisseur Averti")}
-              </span>
-              <Link href="/account/loyalty" className="font-cinzel text-[11px] text-[#541B28] dark:text-[#DFC68B] font-bold tracking-luxury uppercase hover:underline mt-4 inline-block">
-                {t("account.progress_details", "Détails progression →")}
+              <Link href="/account/loyalty" className="atelier-link-underline w-fit">
+                {t("account.progress_details", "Détails")}
               </Link>
             </div>
 
-            {/* Referrals */}
-            <div className="p-7 rounded-3xl bg-white dark:bg-[#180B10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 shadow-sm hover:shadow-md transition-shadow">
-              <span className="font-cinzel text-[10px] uppercase tracking-luxury text-[#541B28] dark:text-[#DFC68B] font-bold block mb-1">
+            <div className="bg-[var(--bg-canvas)] p-7 flex flex-col justify-between gap-4">
+              <span className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
                 {t("account.referral_title", "Parrainage")}
               </span>
-              <div className="font-serif text-3xl sm:text-4xl text-[#434B36] dark:text-[#C7A66A] font-medium">
-                {t("account.referral_count", "{n} Filleul(s)").replace("{n}", "0")}
+              <div>
+                <p className="font-display text-4xl font-normal tabular-nums">0</p>
+                <p className="text-xs font-mono text-[var(--ink-secondary)] mt-1">
+                  {referralCode}
+                </p>
               </div>
-              <span className="text-xs text-[#756B6D] dark:text-[#A8989C] block mt-1.5 font-light font-mono">
-                {t("account.referral_code_label", "Code : {code}").replace("{code}", user ? `LEV-${(user.name || "MEMBRE").split(" ")[0].toUpperCase()}` : "LEVANIA-VIP")}
-              </span>
-              <Link href="/account/loyalty" className="font-cinzel text-[11px] text-[#541B28] dark:text-[#DFC68B] font-bold tracking-luxury uppercase hover:underline mt-4 inline-block">
-                {t("account.share_link", "Partager mon lien →")}
+              <Link href="/account/loyalty" className="atelier-link-underline w-fit">
+                {t("account.share_link", "Partager mon lien")}
               </Link>
             </div>
-          </div>
+          </section>
 
           {/* Wishlist Section */}
-          <div className="rounded-3xl bg-white dark:bg-[#180B10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 p-7 sm:p-10 shadow-xl mb-12">
-            <div className="flex flex-col items-start sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 pb-4 mb-6 border-b border-[#541B28]/10 dark:border-[#C7A66A]/20">
-              <div className="flex items-center gap-3">
-                <Heart className="w-5 h-5 text-rose-500 fill-current" />
-                <h2 className="font-serif text-2xl sm:text-3xl text-[#23181A] dark:text-[#FAF7F2] font-light">
-                  {t("account.wishlist_title", "Votre Vestiaire Olfactif Favori")}
+          <section className="space-y-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+              <div className="flex items-baseline gap-3">
+                <h2 className="font-display text-3xl font-normal">
+                  {t("account.wishlist_title", "Vestiaire olfactif favori")}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-mono font-bold">
-                  {wishlistedProducts.length} flacon{wishlistedProducts.length > 1 ? "s" : ""}
+                <span className="text-xs text-[var(--ink-muted)] tabular-nums">
+                  ({wishlistedProducts.length})
                 </span>
               </div>
-              <Link href="/shop" className="font-cinzel text-xs text-[#541B28] dark:text-[#DFC68B] font-bold uppercase tracking-luxury hover:underline shrink-0">
-                {t("nav.shop", "Explorer le catalogue →")}
+              <Link href="/shop" className="atelier-link-underline">
+                {t("nav.shop", "Explorer le catalogue")}
               </Link>
             </div>
 
             {wishlistedProducts.length === 0 ? (
-              <div className="py-12 text-center">
-                <Heart className="w-10 h-10 text-rose-300/40 mx-auto mb-3" />
-                <h3 className="font-serif text-lg text-[#23181A] dark:text-[#FAF7F2] font-medium mb-1">
+              <div className="py-16 border border-dashed border-[var(--border-hairline)] text-center space-y-4">
+                <Heart className="w-7 h-7 text-[var(--ink-muted)] mx-auto" strokeWidth={1.25} />
+                <p className="font-display text-2xl font-normal">
                   {t("account.empty_wishlist_title", "Aucun flacon favori pour le moment")}
-                </h3>
-                <p className="text-xs text-[#756B6D] dark:text-[#A8989C] max-w-md mx-auto mb-4 font-light">
-                  {t("account.empty_wishlist_desc", "Touchez le cœur sur n'importe quel flacon de notre collection pour composer votre vestiaire de senteurs privées.")}
                 </p>
-                <Link
-                  href="/shop"
-                  className="inline-block px-6 py-2.5 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] font-cinzel text-[11px] font-bold uppercase tracking-luxury transition-all shadow-md"
-                >
-                  {t("account.explore_collections", "Découvrir les Flacons")}
-                </Link>
+                <p className="text-xs text-[var(--ink-muted)] max-w-md mx-auto">
+                  {t(
+                    "account.empty_wishlist_desc",
+                    "Sélectionnez le cœur sur un flacon de la boutique pour composer votre vestiaire privé."
+                  )}
+                </p>
+                <div className="pt-2">
+                  <Link href="/shop" className="px-7 py-3 luxury-btn-secondary inline-flex">
+                    {t("account.explore_collections", "Découvrir les flacons")}
+                  </Link>
+                </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {wishlistedProducts.map((prod) => (
-                  <div
-                    key={prod.id}
-                    className="p-4 rounded-2xl bg-[#FAF7F2] dark:bg-[#0E0709] border border-[#541B28]/10 dark:border-[#C7A66A]/20 flex flex-col justify-between group hover:border-[#C7A66A]/50 transition-all shadow-sm"
-                  >
-                    <div className="flex gap-4 items-start">
-                      <div className="relative w-20 h-24 rounded-xl overflow-hidden bg-black/10 shrink-0 border border-black/10">
-                        <Image
-                          src={prod.images.main}
-                          alt={prod.name}
-                          fill
-                          className="object-cover group-hover:scale-105 transition-transform"
-                        />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {wishlistedProducts.map((prod) => {
+                  const img = resolveEditorialProductImage(prod.images?.main, {
+                    collectionSlug: prod.collectionSlug,
+                    atmosphere: prod.atmosphere,
+                  });
+                  return (
+                    <div
+                      key={prod.id}
+                      className="p-5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col justify-between gap-5"
+                    >
+                      <div className="flex gap-4">
+                        <div className="relative w-20 h-24 shrink-0 overflow-hidden bg-[var(--bg-elevated)]">
+                          <Image
+                            src={img}
+                            alt={prod.name}
+                            fill
+                            unoptimized={img.startsWith("data:")}
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)] block truncate">
+                            {prod.collection}
+                          </span>
+                          <Link
+                            href={`/products/${prod.slug}`}
+                            className="font-display text-2xl font-normal hover:text-[var(--accent-brass)] transition-colors block truncate"
+                          >
+                            {prod.name}
+                          </Link>
+                          <p className="text-sm tabular-nums text-[var(--ink-primary)]">
+                            {formatTND(prod.formats[0]?.priceTND || 0)}
+                          </p>
+                          <p className="text-[11px] text-[var(--ink-muted)]">
+                            En stock ({prod.formats[0]?.stock ?? 0} ex.)
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="font-cinzel text-[9px] uppercase tracking-luxury text-[#541B28] dark:text-[#DFC68B] font-bold block truncate">
-                          {prod.collection}
-                        </span>
-                        <Link
-                          href={`/products/${prod.slug}`}
-                          className="font-serif text-lg text-[#23181A] dark:text-[#FAF7F2] font-semibold hover:underline block truncate mt-0.5"
-                        >
-                          {prod.name}
-                        </Link>
-                        <span className="font-serif text-sm font-bold text-[#541B28] dark:text-[#DFC68B] block mt-1">
-                          {formatTND(prod.formats[0].priceTND)}
-                        </span>
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block mt-0.5">
-                          En stock ({prod.formats[0].stock} ex.)
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="flex items-center gap-2 mt-4 pt-3 border-t border-[#541B28]/10 dark:border-[#C7A66A]/20">
-                      <button
-                        onClick={() => handleAddWishlistToCart(prod)}
-                        className="flex-1 py-2 px-3 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] font-cinzel text-[10px] font-bold uppercase tracking-luxury flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
-                      >
-                        <ShoppingBag className="w-3.5 h-3.5 text-[#DFC68B]" />
-                        <span>{t("nav.cart", "Panier")}</span>
-                      </button>
-                      <button
-                        onClick={() => removeFromWishlist(prod.id)}
-                        className="p-2 rounded-xl border border-rose-200 dark:border-rose-900/40 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-                        title="Retirer des favoris"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-3 pt-4 border-t border-[var(--border-hairline)]">
+                        <button
+                          type="button"
+                          onClick={() => handleAddWishlistToCart(prod)}
+                          className="flex-1 py-2.5 luxury-btn-primary text-[11px] cursor-pointer"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>{t("nav.cart", "Ajouter au panier")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeFromWishlist(prod.id)}
+                          aria-label="Retirer des favoris"
+                          className="p-2.5 border border-[var(--border-hairline)] hover:border-rose-500 text-[var(--ink-muted)] hover:text-rose-500 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Orders Section */}
-          <div className="rounded-3xl bg-white dark:bg-[#180B10] border border-[#541B28]/15 dark:border-[#C7A66A]/20 p-7 sm:p-10 shadow-xl mb-12">
-            <div className="flex flex-col items-start sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 pb-4 mb-6 border-b border-[#541B28]/10 dark:border-[#C7A66A]/20">
-              <h2 className="font-serif text-2xl sm:text-3xl text-[#23181A] dark:text-[#FAF7F2] font-light">
-                {t("account.recent_orders_title", "Vos Commandes Récentes")}
+          {/* Orders Ledger */}
+          <section className="space-y-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+              <h2 className="font-display text-3xl font-normal">
+                {t("account.recent_orders_title", "Commandes récentes")}
               </h2>
-              <Link href="/shop" className="font-cinzel text-xs text-[#541B28] dark:text-[#DFC68B] font-bold uppercase tracking-luxury hover:underline shrink-0">
+              <Link href="/shop" className="atelier-link-underline">
                 {t("account.order_again", "Commander à nouveau")}
               </Link>
             </div>
 
             {orders.length === 0 ? (
-              <div className="py-16 text-center">
-                <ShoppingBag className="w-12 h-12 text-[#541B28]/40 dark:text-[#DFC68B]/40 mx-auto mb-3" />
-                <h3 className="font-serif text-xl text-[#23181A] dark:text-[#FAF7F2] font-medium mb-1">
-                  {t("account.no_orders_title", "Aucune commande enregistrée pour le moment")}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#756B6D] dark:text-[#A8989C] max-w-md mx-auto mb-6 font-light">
-                  {t("account.no_orders_desc", "Vos flacons et coffrets commandés apparaîtront ici avec leur numéro de suivi et historique d'expédition.")}
+              <div className="py-16 border border-dashed border-[var(--border-hairline)] text-center space-y-4">
+                <ShoppingBag className="w-7 h-7 text-[var(--ink-muted)] mx-auto" strokeWidth={1.25} />
+                <p className="font-display text-2xl font-normal">
+                  {t("account.no_orders_title", "Aucune commande enregistrée")}
                 </p>
-                <Link
-                  href="/shop"
-                  className="inline-block px-7 py-3 rounded-full bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] font-cinzel text-xs font-bold uppercase tracking-luxury transition-all shadow-md"
-                >
-                  {t("account.explore_collections", "Découvrir les Collections")}
-                </Link>
+                <p className="text-xs text-[var(--ink-muted)] max-w-md mx-auto">
+                  {t(
+                    "account.no_orders_desc",
+                    "Vos commandes et leur suivi apparaîtront ici dès votre première acquisition."
+                  )}
+                </p>
               </div>
             ) : (
-              <div className="space-y-4">
-                {orders.map((ord) => (
-                  <div
-                    key={ord.id}
-                    className="p-5 rounded-2xl bg-[#FAF7F2] dark:bg-[#0E0709] border border-[#541B28]/10 dark:border-[#C7A66A]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-[#23181A] dark:text-[#FAF7F2] text-sm">
+              <div className="overflow-x-auto border border-[var(--border-hairline)]">
+                <table className="w-full text-left rtl:text-right text-sm">
+                  <thead className="bg-[var(--bg-surface)] text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                    <tr>
+                      <th className="py-3.5 px-5 font-medium">Référence</th>
+                      <th className="py-3.5 px-5 font-medium">Créations</th>
+                      <th className="py-3.5 px-5 font-medium">Date</th>
+                      <th className="py-3.5 px-5 font-medium">Statut</th>
+                      <th className="py-3.5 px-5 font-medium text-right rtl:text-left">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                    {orders.map((ord) => (
+                      <tr key={ord.id} className="hover:bg-[var(--bg-surface)]/50 transition-colors">
+                        <td className="py-4 px-5 font-mono text-xs text-[var(--accent-brass)]">
                           {ord.number}
-                        </span>
-                        <span className="px-3 py-1 rounded-full border text-[10px] font-bold bg-amber-50 text-amber-800 border-amber-200">
-                          {ord.status}
-                        </span>
-                      </div>
-                      <p className="text-[#5A4B4E] dark:text-[#D8CCD0] font-medium">{ord.items}</p>
-                      <span className="text-[10px] text-[#756B6D] dark:text-[#A8989C] block">
-                        {t("account.ordered_on", "Commandé le {date}").replace("{date}", ord.date)}
-                      </span>
-                    </div>
-
-                    <div className="text-right rtl:text-left">
-                      <span className="font-serif text-lg text-[#541B28] dark:text-[#DFC68B] font-medium block">
-                        {formatTND(ord.totalTND)}
-                      </span>
-                      <span className="font-cinzel text-[10px] text-[#434B36] dark:text-[#C7A66A] font-bold tracking-luxury uppercase">
-                        {t("account.express_shipping_badge", "Livraison Colis Express Tunisie")}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                        </td>
+                        <td className="py-4 px-5 text-xs sm:text-sm">{ord.items}</td>
+                        <td className="py-4 px-5 text-xs text-[var(--ink-muted)] whitespace-nowrap">
+                          {ord.date}
+                        </td>
+                        <td className="py-4 px-5">
+                          <span className="inline-block px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] border border-[var(--border-strong)] text-[var(--ink-secondary)]">
+                            {ord.status}
+                          </span>
+                        </td>
+                        <td className="py-4 px-5 text-right rtl:text-left font-medium tabular-nums whitespace-nowrap">
+                          {formatTND(ord.totalTND)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
-          </div>
+          </section>
         </div>
       </main>
 

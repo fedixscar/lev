@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { getActiveEvent, SeasonalEvent, EVENTS_UPDATED_EVENT } from "@/lib/events";
 import { useCart } from "@/context/CartContext";
-import { Sparkles, X, Copy, Check, Gift } from "lucide-react";
+import { X, Copy, Check } from "lucide-react";
 
 interface Particle {
   x: number;
@@ -20,49 +21,73 @@ interface Particle {
 }
 
 export function GlobalEventOverlay() {
+  const pathname = usePathname();
   const [activeEvent, setActiveEvent] = useState<SeasonalEvent | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [appliedToast, setAppliedToast] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const bannerRef = useRef<HTMLElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const { applyCoupon } = useCart();
 
-  // Load and listen to active event changes
-  useEffect(() => {
-    const updateEvent = () => {
-      const ev = getActiveEvent();
-      setActiveEvent(ev);
-    };
+  const isDashboard =
+    pathname?.startsWith("/admin") || pathname?.startsWith("/reseller");
 
+  useEffect(() => {
+    const updateEvent = () => setActiveEvent(getActiveEvent());
     updateEvent();
 
-    const handleCustomUpdate = () => updateEvent();
     const handleStorage = (e: StorageEvent) => {
       if (e.key === "levania_seasonal_events") updateEvent();
     };
 
-    window.addEventListener(EVENTS_UPDATED_EVENT, handleCustomUpdate);
+    window.addEventListener(EVENTS_UPDATED_EVENT, updateEvent);
     window.addEventListener("storage", handleStorage);
-
     return () => {
-      window.removeEventListener(EVENTS_UPDATED_EVENT, handleCustomUpdate);
+      window.removeEventListener(EVENTS_UPDATED_EVENT, updateEvent);
       window.removeEventListener("storage", handleStorage);
     };
   }, []);
 
-  // Canvas particle animation
+  const showBanner = Boolean(activeEvent?.showTopBanner && !bannerDismissed && !isDashboard);
+
   useEffect(() => {
-    if (!activeEvent || activeEvent.visualEffect === "none") {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+    const root = document.documentElement;
+    if (!showBanner || !bannerRef.current) {
+      root.style.setProperty("--banner-offset", "0px");
       return;
     }
 
+    const updateHeight = () => {
+      if (bannerRef.current) {
+        root.style.setProperty("--banner-offset", `${bannerRef.current.offsetHeight}px`);
+      }
+    };
+
+    updateHeight();
+    const ro = new ResizeObserver(updateHeight);
+    ro.observe(bannerRef.current);
+
+    return () => {
+      ro.disconnect();
+      root.style.setProperty("--banner-offset", "0px");
+    };
+  }, [showBanner]);
+
+  useEffect(() => {
+    if (!activeEvent || activeEvent.visualEffect === "none" || isDashboard) {
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      return;
+    }
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -76,52 +101,53 @@ export function GlobalEventOverlay() {
     };
     window.addEventListener("resize", handleResize);
 
-    // Particle count according to intensity and screen width
     const multiplier =
-      activeEvent.effectIntensity === "festive" ? 1.4 : activeEvent.effectIntensity === "subtle" ? 0.6 : 1.0;
-    const baseCount = width < 768 ? 40 : 85;
+      activeEvent.effectIntensity === "festive"
+        ? 0.9
+        : activeEvent.effectIntensity === "subtle"
+        ? 0.4
+        : 0.65;
+    const baseCount = width < 768 ? 18 : 36;
     const particleCount = Math.floor(baseCount * multiplier);
 
     const particles: Particle[] = [];
-
-    // Initialize particles based on visual effect
     for (let i = 0; i < particleCount; i++) {
       if (activeEvent.visualEffect === "snow") {
         particles.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          radius: Math.random() * 2.8 + 1.2,
-          speedY: Math.random() * 1.2 + 0.6,
-          speedX: Math.random() * 0.6 - 0.3,
-          opacity: Math.random() * 0.7 + 0.3,
-          swaySpeed: Math.random() * 0.02 + 0.008,
+          radius: Math.random() * 2.0 + 0.8,
+          speedY: Math.random() * 0.8 + 0.35,
+          speedX: Math.random() * 0.35 - 0.175,
+          opacity: Math.random() * 0.35 + 0.15,
+          swaySpeed: Math.random() * 0.015 + 0.006,
           swayOffset: Math.random() * Math.PI * 2,
         });
       } else if (activeEvent.visualEffect === "petals") {
         particles.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          radius: Math.random() * 3.5 + 2.0,
-          speedY: Math.random() * 0.9 + 0.4,
-          speedX: Math.random() * 0.8 - 0.4,
-          opacity: Math.random() * 0.6 + 0.35,
-          swaySpeed: Math.random() * 0.025 + 0.01,
+          radius: Math.random() * 2.8 + 1.6,
+          speedY: Math.random() * 0.65 + 0.3,
+          speedX: Math.random() * 0.5 - 0.25,
+          opacity: Math.random() * 0.36 + 0.18,
+          swaySpeed: Math.random() * 0.02 + 0.008,
           swayOffset: Math.random() * Math.PI * 2,
           rotation: Math.random() * Math.PI * 2,
-          rotationSpeed: (Math.random() - 0.5) * 0.04,
-          color: Math.random() > 0.4 ? "rgba(244, 114, 182, " : "rgba(255, 230, 240, ",
+          rotationSpeed: (Math.random() - 0.5) * 0.03,
+          color: Math.random() > 0.4 ? "rgba(155, 45, 70, " : "rgba(218, 178, 185, ",
         });
       } else if (activeEvent.visualEffect === "stardust") {
         particles.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          radius: Math.random() * 2.2 + 0.8,
-          speedY: Math.random() * 0.7 + 0.3,
-          speedX: Math.random() * 0.4 - 0.2,
-          opacity: Math.random() * 0.8 + 0.2,
-          swaySpeed: Math.random() * 0.03 + 0.015,
+          radius: Math.random() * 1.8 + 0.7,
+          speedY: Math.random() * 0.45 + 0.2,
+          speedX: Math.random() * 0.3 - 0.15,
+          opacity: Math.random() * 0.45 + 0.15,
+          swaySpeed: Math.random() * 0.025 + 0.012,
           swayOffset: Math.random() * Math.PI * 2,
-          color: Math.random() > 0.5 ? "rgba(199, 166, 106, " : "rgba(254, 240, 138, ",
+          color: Math.random() > 0.5 ? "rgba(196, 164, 106, " : "rgba(222, 198, 148, ",
         });
       }
     }
@@ -132,7 +158,6 @@ export function GlobalEventOverlay() {
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    // Animation Loop
     const render = () => {
       if (!isDocumentVisible) {
         animationFrameRef.current = requestAnimationFrame(render);
@@ -140,16 +165,10 @@ export function GlobalEventOverlay() {
       }
 
       ctx.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-
-        // Move
+      for (const p of particles) {
         p.swayOffset += p.swaySpeed;
         p.y += p.speedY;
-        p.x += p.speedX + Math.sin(p.swayOffset) * 0.6;
-
-        // Wrap around borders
+        p.x += p.speedX + Math.sin(p.swayOffset) * 0.45;
         if (p.y > height + 10) {
           p.y = -10;
           p.x = Math.random() * width;
@@ -157,17 +176,12 @@ export function GlobalEventOverlay() {
         if (p.x > width + 10) p.x = -10;
         if (p.x < -10) p.x = width + 10;
 
-        // Draw particle based on effect type
         if (activeEvent.visualEffect === "snow") {
-          // Delicate glowing snowflake
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(240, 249, 255, ${p.opacity})`;
-          ctx.shadowBlur = p.radius > 2.5 ? 6 : 0;
-          ctx.shadowColor = "rgba(255, 255, 255, 0.8)";
+          ctx.fillStyle = `rgba(244, 240, 232, ${p.opacity})`;
           ctx.fill();
         } else if (activeEvent.visualEffect === "petals") {
-          // Petal with slight ellipse and rotation
           ctx.save();
           ctx.translate(p.x, p.y);
           if (p.rotation !== undefined) {
@@ -175,26 +189,20 @@ export function GlobalEventOverlay() {
             ctx.rotate(p.rotation);
           }
           ctx.beginPath();
-          ctx.ellipse(0, 0, p.radius, p.radius * 0.55, 0, 0, Math.PI * 2);
-          ctx.fillStyle = `${p.color || "rgba(244, 114, 182, "}${p.opacity})`;
-          ctx.shadowBlur = 4;
-          ctx.shadowColor = "rgba(244, 114, 182, 0.4)";
+          ctx.ellipse(0, 0, p.radius, p.radius * 0.5, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `${p.color || "rgba(155, 45, 70, "}${p.opacity})`;
           ctx.fill();
           ctx.restore();
         } else if (activeEvent.visualEffect === "stardust") {
-          // Shimmering stardust diamond / star
           ctx.save();
           ctx.translate(p.x, p.y);
-          const currentOpacity = p.opacity * (0.6 + 0.4 * Math.sin(p.swayOffset * 2));
-          ctx.fillStyle = `${p.color || "rgba(199, 166, 106, "}${currentOpacity})`;
-          ctx.shadowBlur = 8;
-          ctx.shadowColor = "rgba(199, 166, 106, 0.9)";
-
+          const alpha = p.opacity * (0.55 + 0.45 * Math.sin(p.swayOffset * 2));
+          ctx.fillStyle = `${p.color || "rgba(196, 164, 106, "}${alpha})`;
           ctx.beginPath();
           ctx.moveTo(0, -p.radius * 1.3);
-          ctx.lineTo(p.radius * 0.4, 0);
+          ctx.lineTo(p.radius * 0.35, 0);
           ctx.lineTo(0, p.radius * 1.3);
-          ctx.lineTo(-p.radius * 0.4, 0);
+          ctx.lineTo(-p.radius * 0.35, 0);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
@@ -205,24 +213,19 @@ export function GlobalEventOverlay() {
     };
 
     render();
-
     return () => {
       window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     };
-  }, [activeEvent]);
+  }, [activeEvent, isDashboard]);
 
-  // Handle banner code copy
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2200);
   };
 
-  // Handle direct apply to cart
   const handleApplyCoupon = (code: string) => {
     const res = applyCoupon(code);
     if (res.valid) {
@@ -231,85 +234,83 @@ export function GlobalEventOverlay() {
     }
   };
 
-  if (!activeEvent) return null;
+  if (!activeEvent || isDashboard) return null;
 
   return (
     <>
-      {/* Visual Effect Canvas Overlay (pointer-events-none so it doesn't block clicks) */}
       {activeEvent.visualEffect !== "none" && (
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="fixed inset-0 pointer-events-none z-[9997] select-none"
+          className="fixed inset-0 pointer-events-none z-[35] select-none"
         />
       )}
 
-      {/* Seasonal Top Announcement Banner */}
-      {activeEvent.showTopBanner && !bannerDismissed && (
+      {showBanner && (
         <aside
+          ref={bannerRef}
           role="region"
           aria-label="Annonce événementielle"
-          className="relative z-[9998] w-full bg-gradient-to-r from-[#3A101C] via-[#541B28] to-[#2B0B14] text-white border-b border-[#C7A66A]/30 shadow-md backdrop-blur-md"
+          className="fixed top-0 left-0 right-0 z-50 w-full bg-[#3A101A] text-[#F4F0E8] border-b border-[#C4A46A]/30"
         >
-          <div className="max-w-7xl mx-auto px-4 py-2.5 sm:py-2 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
-            {/* Left badge & title */}
-            <div className="flex items-center gap-2.5 flex-1 min-w-[260px]">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-[#C7A66A]/20 text-[#FAF7F2] border border-[#C7A66A]/50">
-                {activeEvent.visualEffect === "snow" && <span>❄️</span>}
-                {activeEvent.visualEffect === "petals" && <span>🌸</span>}
-                {activeEvent.visualEffect === "stardust" && <span>✨</span>}
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-9 flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <span className="hidden sm:inline text-[10px] uppercase tracking-[0.18em] text-[#DEC694] shrink-0">
                 {activeEvent.badgeText}
               </span>
-              <p className="font-serif font-medium text-white/95 truncate">
-                <span className="font-semibold">{activeEvent.title}</span>
+              <p className="truncate text-[#F4F0E8]">
+                <span className="font-medium">{activeEvent.title}</span>
                 {activeEvent.discountHighlight && (
-                  <span className="hidden md:inline text-[#FAF7F2]/80 ml-2">
+                  <span className="hidden lg:inline text-[#D6C5C9] ml-2">
                     — {activeEvent.discountHighlight}
                   </span>
                 )}
               </p>
             </div>
 
-            {/* Right promo code action & dismiss */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {activeEvent.promoCode && (
-                <div className="flex items-center gap-1.5 bg-black/30 border border-[#C7A66A]/40 rounded-lg px-2.5 py-1">
-                  <span className="text-[11px] uppercase tracking-wider text-[#FAF7F2]/80 font-mono">
-                    Code: <strong className="text-white tracking-widest">{activeEvent.promoCode}</strong>
+                <div className="flex items-center gap-1.5 border border-white/20 px-2 py-0.5">
+                  <span className="font-mono tracking-[0.1em] text-[#DEC694] text-[10px] sm:text-[11px]">
+                    {activeEvent.promoCode}
                   </span>
                   <button
+                    type="button"
                     onClick={() => handleCopyCode(activeEvent.promoCode!)}
                     title="Copier le code"
-                    className="p-1 text-[#FAF7F2] hover:text-white hover:bg-white/10 rounded transition-colors"
+                    aria-label="Copier le code promotionnel"
+                    className="p-0.5 text-[#E5D7DA] hover:text-[#F4F0E8] transition-colors cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? (
+                      <Check className="w-3 h-3 text-[#DEC694]" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleApplyCoupon(activeEvent.promoCode!)}
-                    className="ml-1 text-[11px] bg-gradient-to-r from-[#C7A66A] to-[#DFBA73] text-[#23181A] font-semibold px-2 py-0.5 rounded hover:brightness-110 transition-all flex items-center gap-1 shadow-sm"
+                    className="hidden sm:inline text-[10px] uppercase tracking-[0.12em] text-[#F4F0E8] underline underline-offset-2 hover:text-[#DEC694] transition-colors cursor-pointer"
                   >
-                    <Gift className="w-3 h-3" />
                     Appliquer
                   </button>
                 </div>
               )}
 
               <button
+                type="button"
                 onClick={() => setBannerDismissed(true)}
-                title="Fermer le bandeau"
-                className="p-1 text-white/60 hover:text-white hover:bg-white/10 rounded-full transition-colors"
                 aria-label="Fermer la bannière"
+                className="p-1 text-[#D6C5C9] hover:text-[#F4F0E8] transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Quick Toast feedback when applied */}
           {appliedToast && (
-            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 bg-[#1B1014] text-[#FAF7F2] border border-[#C7A66A]/50 px-4 py-2 rounded-xl shadow-2xl text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
-              <Sparkles className="w-4 h-4 text-[#C7A66A]" />
-              <span>Privilège <strong>{activeEvent.promoCode}</strong> activé dans votre panier !</span>
+            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 bg-[#0E0D0B] text-[#F4F0E8] border border-[#C4A46A]/50 px-4 py-2 text-xs shadow-xl whitespace-nowrap">
+              Privilège <strong>{activeEvent.promoCode}</strong> appliqué au panier.
             </div>
           )}
         </aside>

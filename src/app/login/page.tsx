@@ -1,28 +1,21 @@
 "use client";
 
 import React, { useState, Suspense } from "react";
-import Link from "next/link";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Footer } from "@/components/navigation/Footer";
-import { LevaniaLogo } from "@/components/brand/LevaniaLogo";
-import { AmbientWaveBackdrop } from "@/components/brand/AmbientWaveBackdrop";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
-import {
-  Lock,
-  Mail,
-  User,
-  Phone,
-  ArrowRight,
-} from "lucide-react";
+import { CAMPAIGN_MEDIA } from "@/lib/editorialMedia";
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect");
 
-  const { signIn, signUp, isAuthenticated, user, role } = useAuth();
+  const { signIn, signUp } = useAuth();
   const { showToast } = useNotification();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -33,19 +26,14 @@ function LoginFormContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // If already logged in, show current session status
   const handleRedirectAfterLogin = (userRole: string) => {
     if (redirectUrl) {
       router.push(redirectUrl);
       return;
     }
-    if (userRole === "admin") {
-      router.push("/admin");
-    } else if (userRole === "reseller") {
-      router.push("/reseller");
-    } else {
-      router.push("/account");
-    }
+    if (userRole === "admin") router.push("/admin");
+    else if (userRole === "reseller") router.push("/reseller");
+    else router.push("/account");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -57,177 +45,181 @@ function LoginFormContent() {
       if (mode === "signin") {
         const res = await signIn(email, password);
         if (res.success && res.role) {
-          showToast(
-            "Connexion Réussie",
-            `Bienvenue dans votre espace (${res.role === "admin" ? "Direction" : res.role === "reseller" ? "Revendeur" : "Client"})`,
-            "luxury"
-          );
+          showToast("Connexion réussie", "Bienvenue chez Lévania.", "luxury");
           handleRedirectAfterLogin(res.role);
         } else {
-          setErrorMessage(res.message || "Email ou mot de passe incorrect.");
+          setErrorMessage(res.message || "E-mail ou mot de passe incorrect.");
         }
       } else {
         const res = await signUp(email, password, fullName, phone);
         if (res.success) {
-          showToast("Compte Créé avec Succès", "Bienvenue chez Lévania Parfums", "luxury");
+          showToast("Compte créé", "Bienvenue à l'Atelier Lévania.", "luxury");
           router.push("/account");
         } else {
-          setErrorMessage(res.message || "Erreur lors de la création du compte.");
+          setErrorMessage(res.message || "Impossible de créer le compte.");
         }
       }
     } catch {
-      setErrorMessage("Une erreur imprévue est survenue.");
+      setErrorMessage("Une erreur est survenue.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#23181A] selection:bg-[#541B28] selection:text-[#FAF7F2] relative overflow-x-hidden">
-      <AmbientWaveBackdrop expression="signature" opacity={0.22} />
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <Navbar />
 
-      <main className="flex-1 pt-36 sm:pt-44 pb-28 sm:pb-36 flex items-center justify-center relative z-10">
-        <div className="max-w-md w-full mx-auto px-4 sm:px-6">
-          {/* Card Container */}
-          <div className="rounded-3xl bg-white border border-[#541B28]/20 p-8 sm:p-10 shadow-2xl relative">
-            {/* Top Logo Monogram */}
-            <div className="flex flex-col items-center text-center mb-6">
-              <LevaniaLogo size="md" />
-              <h1 className="font-serif text-2xl sm:text-3xl text-burgundy-gradient font-light mt-4">
-                {mode === "signin" ? "Connexion à Votre Espace" : "Créer Votre Compte Lévania"}
+      <main className="flex-1 pt-24 grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Editorial Still-Life */}
+        <div className="hidden lg:block lg:col-span-6 relative min-h-[calc(100vh-6rem)] bg-[#0B0A09]">
+          <Image
+            src={CAMPAIGN_MEDIA.heroBottle}
+            alt="Flacon Lévania sur basalte"
+            fill
+            priority
+            sizes="50vw"
+            className="object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0A09]/80 via-transparent to-transparent" />
+          <div className="absolute bottom-14 left-12 right-12 text-[#F4F0E8] space-y-2 max-w-md">
+            <p className="text-xs tracking-[0.14em] text-[#C4A46A]">Maison Lévania</p>
+            <p className="font-display italic text-3xl leading-snug">
+              Votre espace privé — commandes, favoris, fidélité et certificats nominatifs.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Form Panel */}
+        <div className="lg:col-span-6 flex items-center justify-center px-6 sm:px-14 py-20">
+          <div className="w-full max-w-md space-y-10">
+            <div className="space-y-3">
+              <p className="text-xs tracking-[0.14em] text-[var(--accent-brass)]">
+                Portail unifié
+              </p>
+              <h1 className="font-display text-4xl sm:text-5xl font-normal">
+                {mode === "signin" ? "Connexion" : "Créer un compte"}
               </h1>
-              <p className="text-xs text-[#756B6D] mt-1">
-                Portail d&apos;authentification unifié (Client, Revendeur, Administration).
+              <p className="text-sm text-[var(--ink-muted)]">
+                Client, revendeur agréé ou direction générale.
               </p>
             </div>
 
-            {/* Error banner */}
             {errorMessage && (
-              <div className="mb-6 p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-xs font-medium text-center">
+              <p className="text-xs text-rose-500 border-l-2 border-rose-500 pl-3 py-1">
                 {errorMessage}
-              </div>
+              </p>
             )}
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-7">
               {mode === "signup" && (
                 <>
                   <div>
-                    <label className="text-[10px] text-[#756B6D] uppercase tracking-wider block mb-1 font-bold">
-                      Nom & Prénom
+                    <label htmlFor="auth-name" className="block text-xs text-[var(--ink-muted)] mb-1">
+                      Nom et prénom
                     </label>
-                    <div className="relative">
-                      <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#756B6D]" />
-                      <input
-                        type="text"
-                        required
-                        placeholder="Ex: Yasmine Mansour"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl pl-9 pr-3 py-2.5 text-xs text-[#23181A] placeholder:text-[#756B6D] focus:outline-none focus:border-[#541B28]"
-                      />
-                    </div>
+                    <input
+                      id="auth-name"
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Yasmine Mansour"
+                      className="atelier-input"
+                    />
                   </div>
-
                   <div>
-                    <label className="text-[10px] text-[#756B6D] uppercase tracking-wider block mb-1 font-bold">
-                      Téléphone (Tunisie)
+                    <label htmlFor="auth-phone" className="block text-xs text-[var(--ink-muted)] mb-1">
+                      Téléphone
                     </label>
-                    <div className="relative">
-                      <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#756B6D]" />
-                      <input
-                        type="tel"
-                        placeholder="+216 XX XXX XXX"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl pl-9 pr-3 py-2.5 text-xs text-[#23181A] placeholder:text-[#756B6D] focus:outline-none focus:border-[#541B28]"
-                      />
-                    </div>
+                    <input
+                      id="auth-phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+216 XX XXX XXX"
+                      className="atelier-input"
+                    />
                   </div>
                 </>
               )}
 
               <div>
-                <label className="text-[10px] text-[#756B6D] uppercase tracking-wider block mb-1 font-bold">
-                  Adresse Email
+                <label htmlFor="auth-email" className="block text-xs text-[var(--ink-muted)] mb-1">
+                  Adresse e-mail
                 </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#756B6D]" />
-                  <input
-                    type="email"
-                    required
-                    placeholder="votre.email@exemple.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl pl-9 pr-3 py-2.5 text-xs text-[#23181A] placeholder:text-[#756B6D] focus:outline-none focus:border-[#541B28]"
-                  />
-                </div>
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="vous@exemple.com"
+                  className="atelier-input"
+                />
               </div>
 
               <div>
-                <label className="text-[10px] text-[#756B6D] uppercase tracking-wider block mb-1 font-bold">
-                  Mot de Passe
+                <label htmlFor="auth-pass" className="block text-xs text-[var(--ink-muted)] mb-1">
+                  Mot de passe
                 </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#756B6D]" />
-                  <input
-                    type="password"
-                    required
-                    placeholder="••••••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#FAF7F2] border border-[#541B28]/20 rounded-xl pl-9 pr-3 py-2.5 text-xs text-[#23181A] placeholder:text-[#756B6D] focus:outline-none focus:border-[#541B28]"
-                  />
-                </div>
+                <input
+                  id="auth-pass"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="atelier-input"
+                />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3.5 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-[#FAF7F2] text-xs font-bold uppercase tracking-wider shadow-lg shadow-[#541B28]/20 transition-all flex items-center justify-center gap-2 mt-4"
+                className="w-full py-4 luxury-btn-primary cursor-pointer"
               >
-                <span>{isSubmitting ? "Authentification..." : mode === "signin" ? "Accéder à Mon Espace" : "Créer Mon Compte"}</span>
-                <ArrowRight className="w-4 h-4 text-[#DFC68B]" />
+                <span>
+                  {isSubmitting
+                    ? "Vérification…"
+                    : mode === "signin"
+                    ? "Accéder à mon espace"
+                    : "Créer mon compte"}
+                </span>
+                <ArrowRight className="w-4 h-4 rtl:rotate-180" strokeWidth={1.5} />
               </button>
             </form>
 
-            {/* Toggle Signin / Signup */}
-            <div className="mt-6 text-center text-xs text-[#756B6D]">
+            <div className="pt-6 border-t border-[var(--border-hairline)] text-sm text-[var(--ink-muted)]">
               {mode === "signin" ? (
                 <>
-                  Pas encore de compte ?{" "}
+                  Nouveau chez Lévania ?{" "}
                   <button
+                    type="button"
                     onClick={() => {
                       setMode("signup");
                       setErrorMessage(null);
                     }}
-                    className="text-[#541B28] font-bold hover:underline"
+                    className="text-[var(--ink-primary)] underline underline-offset-4 cursor-pointer"
                   >
-                    S&apos;inscrire gratuitement
+                    Créer un compte
                   </button>
                 </>
               ) : (
                 <>
-                  Déjà membre Lévania ?{" "}
+                  Déjà inscrit ?{" "}
                   <button
+                    type="button"
                     onClick={() => {
                       setMode("signin");
                       setErrorMessage(null);
                     }}
-                    className="text-[#541B28] font-bold hover:underline"
+                    className="text-[var(--ink-primary)] underline underline-offset-4 cursor-pointer"
                   >
                     Se connecter
                   </button>
                 </>
               )}
-            </div>
-
-            {/* Security Guarantee Notice */}
-            <div className="mt-8 pt-6 border-t border-[#541B28]/15 text-center">
-              <span className="font-cinzel text-[10px] uppercase tracking-luxury text-[#756B6D] font-bold block">
-                Session Chiffrée • Haute Parfumerie Lévania
-              </span>
             </div>
           </div>
         </div>
@@ -242,8 +234,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2]">
-          <div className="w-8 h-8 border-2 border-[#541B28] border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen flex items-center justify-center bg-[#0B0A09]">
+          <div className="w-8 h-8 border border-[#C4A46A] border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

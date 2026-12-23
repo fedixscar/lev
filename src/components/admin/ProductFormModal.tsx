@@ -36,10 +36,12 @@ interface ProductFormModalProps {
 }
 
 const PRESET_IMAGES = [
-  { label: "Flacon & Cylindre Signature", url: "/brand/bottle-and-cylinder.jpg" },
-  { label: "Duo de Cylindres Prestige", url: "/brand/cylinders-dual.jpg" },
-  { label: "Sceau & Monogramme Doré", url: "/brand/logo-emblem.jpg" },
-  { label: "Écrin & Coffret Or", url: "/brand/hero-bottles.png" },
+  { label: "Flacon Signature (Obsidienne)", url: "/brand/campaign-hero-bottle.jpg" },
+  { label: "Onde Soyeuse (Néroli & Pierre)", url: "/brand/campaign-onde-soyeuse.jpg" },
+  { label: "Onde Sombre (Ambre & Cèdre)", url: "/brand/campaign-onde-sombre.jpg" },
+  { label: "Écrin & Cylindres Atelier", url: "/brand/campaign-cylinders-atelier.jpg" },
+  { label: "Coffret Cadeau & Cire", url: "/brand/campaign-gift-coffret.jpg" },
+  { label: "Sceau & Monogramme Lévania", url: "/brand/logo-emblem.jpg" },
 ];
 
 const COLLECTIONS = [

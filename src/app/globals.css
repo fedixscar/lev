@@ -1,722 +1,664 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-burgundy: #541B28;
-  --color-brand-burgundy-dark: #3B121C;
-  --color-brand-burgundy-light: #7A263B;
-  --color-brand-burgundy-rich: #66182C;
+  /* Core Brand Pigments — "L'Atelier de l'Onde" */
+  --color-obsidian: #0B0A09;
+  --color-obsidian-soft: #12100E;
+  --color-obsidian-elevated: #181512;
 
-  --color-brand-gold: #C7A66A;
-  --color-brand-gold-light: #DFCA9E;
-  --color-brand-gold-dark: #9E7D42;
+  --color-travertine: #F4F0E8;
+  --color-travertine-warm: #EBE5DA;
+  --color-travertine-deep: #DDD4C6;
 
-  --color-brand-ivory: #FAF7F2;
-  --color-brand-ivory-light: #FFFFFF;
-  --color-brand-cream: #F3ECE1;
-  --color-brand-sand: #EAE1D2;
+  --color-oxblood: #6A1D2E;
+  --color-oxblood-deep: #44101B;
+  --color-oxblood-bright: #8E2940;
 
-  --color-brand-olive: #434B36;
-  --color-brand-charcoal: #23181A;
-  --color-brand-gray: #756B6D;
-  --color-brand-gray-light: #E8E2DF;
+  --color-brass: #C4A46A;
+  --color-brass-light: #DEC694;
+  --color-brass-dark: #947640;
 
-  --font-serif: var(--font-cormorant), 'Cormorant Garamond', Georgia, Cambria, serif;
-  --font-cinzel: var(--font-cinzel), 'Cinzel', serif;
-  --font-sans: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --color-olive: #3A4230;
+  --color-olive-muted: #58614B;
+
+  --color-slate-ash: #8E867C;
+
+  /* Compatibility aliases mapped to new refined pigments */
+  --color-brand-burgundy: #6A1D2E;
+  --color-brand-burgundy-dark: #44101B;
+  --color-brand-burgundy-light: #8E2940;
+  --color-brand-burgundy-rich: #561624;
+
+  --color-brand-gold: #C4A46A;
+  --color-brand-gold-light: #DEC694;
+  --color-brand-gold-dark: #947640;
+
+  --color-brand-ivory: #F4F0E8;
+  --color-brand-ivory-light: #FAF8F4;
+  --color-brand-cream: #EBE5DA;
+  --color-brand-sand: #DDD4C6;
+
+  --color-brand-olive: #3A4230;
+  --color-brand-charcoal: #171412;
+  --color-brand-gray: #8E867C;
+  --color-brand-gray-light: #E2DBD0;
+
+  /* Editorial Font Stack */
+  --font-display: var(--font-bodoni), "Bodoni Moda", "Didot", Georgia, serif;
+  --font-serif: var(--font-bodoni), "Bodoni Moda", "Didot", Georgia, serif;
+  --font-cinzel: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-arabic: var(--font-amiri), "Amiri", "Traditional Arabic", serif;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ========================================================
+   SEMANTIC DESIGN TOKENS (ALABASTER DAYLIGHT / OBSIDIAN NOCTURNE)
+   ======================================================== */
+
 :root {
-  color-scheme: light dark;
-  --background: #FAF7F2;
-  --foreground: #23181A;
-  --burgundy-primary: #541B28;
-  --gold-accent: #C7A66A;
+  color-scheme: light;
+  --bg-canvas: #F5F1EA;
+  --bg-surface: #FAF7F2;
+  --bg-elevated: #FFFFFF;
+  --bg-muted: #EBE5DA;
+  --bg-inverted: #0B0A09;
+
+  --ink-primary: #171412;
+  --ink-secondary: #4B443D;
+  --ink-muted: #655C53;
+  --ink-inverted: #F4F0E8;
+
+  --border-hairline: rgba(23, 20, 18, 0.12);
+  --border-strong: rgba(23, 20, 18, 0.28);
+  --border-brass: rgba(148, 118, 64, 0.4);
+
+  --accent-oxblood: #6A1D2E;
+  --accent-brass: #947640;
+  --accent-olive: #3A4230;
+
+  --background: var(--bg-canvas);
+  --foreground: var(--ink-primary);
+  --burgundy-primary: #6A1D2E;
+  --gold-accent: #947640;
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #0E0709;
-  --foreground: #FAF7F2;
-  --burgundy-primary: #852538;
-  --gold-accent: #DFC68B;
+  --bg-canvas: #0B0A09;
+  --bg-surface: #110F0D;
+  --bg-elevated: #171411;
+  --bg-muted: #1E1A16;
+  --bg-inverted: #F4F0E8;
+
+  --ink-primary: #F4F0E8;
+  --ink-secondary: #CBC3B6;
+  --ink-muted: #A49B8F;
+  --ink-inverted: #110F0D;
+
+  --border-hairline: rgba(244, 240, 232, 0.11);
+  --border-strong: rgba(244, 240, 232, 0.26);
+  --border-brass: rgba(196, 164, 106, 0.42);
+
+  --accent-oxblood: #A3374E;
+  --accent-brass: #C4A46A;
+  --accent-olive: #687358;
+
+  --background: var(--bg-canvas);
+  --foreground: var(--ink-primary);
+  --burgundy-primary: #A3374E;
+  --gold-accent: #C4A46A;
 }
 
-/* Modern Typography Defaults & Balancing (per Modern Web Guidance) */
+/* ========================================================
+   BASE TYPOGRAPHY & SURFACE DISCIPLINE
+   ======================================================== */
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  scroll-padding-top: 7rem;
+  --banner-offset: 0px;
+}
+
+.atelier-nav-scrolled {
+  background-color: color-mix(in srgb, var(--bg-canvas) 94%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: var(--border-hairline);
+}
+
+.atelier-nav-top {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg-canvas) 88%, transparent) 0%,
+    color-mix(in srgb, var(--bg-canvas) 40%, transparent) 65%,
+    transparent 100%
+  );
+  border-color: transparent;
+}
+
+html.lenis, html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
 body {
-  line-height: 1.5;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  line-height: 1.6;
   text-align: start;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "kern" 1, "liga" 1;
 }
 
-h1, h2, h3, h4, .font-serif, .font-cinzel {
+h1, h2, h3, h4, .font-serif, .font-display {
   text-wrap: balance;
 }
 
 p, .prose-luxury {
   text-wrap: pretty;
-  max-width: 75ch;
 }
 
-/* Fluid Typography Utilities (clamp) */
+/* Editorial Display Utilities */
+.font-display {
+  font-family: var(--font-bodoni), "Bodoni Moda", "Didot", Georgia, serif;
+}
+
 .text-fluid-hero {
-  font-size: clamp(2.35rem, 1.4rem + 4.2vw, 5rem);
-  line-height: 1.05;
+  font-size: clamp(3rem, 2rem + 5.2vw, 6.75rem);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+}
+
+.text-fluid-display {
+  font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
 }
 
 .text-fluid-section {
-  font-size: clamp(1.85rem, 1.2rem + 2.4vw, 3.25rem);
-  line-height: 1.15;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.6rem);
+  line-height: 1.08;
+  letter-spacing: -0.018em;
 }
 
 .text-fluid-card {
-  font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.6rem);
-  line-height: 1.25;
+  font-size: clamp(1.2rem, 1rem + 0.8vw, 1.65rem);
+  line-height: 1.2;
 }
 
-/* Container Queries for Fluid Components */
 .container-card {
   container-type: inline-size;
 }
 
-/* Custom Scrollbar - Burgundy & Gold */
+/* Subtle organic grain overlay for tactile haute-parfumerie print feel */
+.atelier-grain {
+  position: relative;
+}
+.atelier-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.024;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Semantic surface helpers */
+.surface-canvas {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+.surface-panel {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border-color: var(--border-hairline);
+}
+.surface-elevated {
+  background-color: var(--bg-elevated);
+  color: var(--ink-primary);
+  border-color: var(--border-hairline);
+}
+.ink-primary { color: var(--ink-primary); }
+.ink-secondary { color: var(--ink-secondary); }
+.ink-muted { color: var(--ink-muted); }
+.border-hairline { border-color: var(--border-hairline); }
+
+/* Clean editorial text emphasis — solid high-contrast ink, never loud rainbow gradients */
+.text-burgundy-gradient,
+.text-gold-gradient {
+  background: none;
+  -webkit-background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  color: inherit;
+}
+
+/* Custom Hairline Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #FAF7F2;
+  background: var(--bg-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #EAE1D2;
-  border-radius: 9999px;
-  border: 1px solid rgba(84, 27, 40, 0.15);
+  background: var(--border-strong);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #C7A66A;
+  background: #C4A46A;
 }
 
-/* Luxury animations */
-@keyframes waveFlow {
-  0% {
-    transform: translateX(0) translateZ(0) scaleY(1);
-  }
-  50% {
-    transform: translateX(-25%) translateZ(0) scaleY(1.15);
-  }
-  100% {
-    transform: translateX(-50%) translateZ(0) scaleY(1);
-  }
+/* No-scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-@keyframes waveFlowReverse {
-  0% {
-    transform: translateX(-50%) translateZ(0) scaleY(1.1);
-  }
-  50% {
-    transform: translateX(-25%) translateZ(0) scaleY(0.9);
-  }
-  100% {
-    transform: translateX(0) translateZ(0) scaleY(1.1);
-  }
+/* Subtle Hairline Dividers */
+.luxury-hairline-gold,
+.hairline-brass {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(196, 164, 106, 0) 0%,
+    rgba(196, 164, 106, 0.55) 50%,
+    rgba(196, 164, 106, 0) 100%
+  );
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes floatGentle {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-6px) rotate(0.8deg);
-  }
-}
-
-@keyframes pulseGlow {
-  0%, 100% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1.04);
-  }
-}
-
-.animate-wave-flow {
-  animation: waveFlow 18s ease-in-out infinite;
-}
-
-.animate-wave-flow-reverse {
-  animation: waveFlowReverse 24s ease-in-out infinite;
-}
-
-.animate-shimmer {
-  background: linear-gradient(90deg, rgba(199,166,106,0) 0%, rgba(199,166,106,0.3) 50%, rgba(199,166,106,0) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 4s infinite;
-}
-
-.animate-float {
-  animation: floatGentle 6s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 4s ease-in-out infinite;
-}
-
-/* Burgundy & Gold Haute Parfumerie Gradient Text */
-.text-gold-gradient {
-  background: linear-gradient(135deg, #541B28 0%, #852538 45%, #C7A66A 85%, #9E7D42 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.text-burgundy-gradient {
-  background: linear-gradient(135deg, #3B121C 0%, #541B28 50%, #7A263B 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Porcelain Luxury Glass Panels */
-.glass-panel-luxury {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(84, 27, 40, 0.12);
-  box-shadow: 0 15px 35px rgba(84, 27, 40, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.glass-panel-card {
-  background: #FFFFFF;
-  border: 1px solid rgba(84, 27, 40, 0.1);
-  box-shadow: 0 4px 20px rgba(84, 27, 40, 0.04);
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glass-panel-card:hover {
-  border-color: rgba(84, 27, 40, 0.3);
-  transform: translateY(-4px);
-  box-shadow: 0 16px 35px rgba(84, 27, 40, 0.08), 0 0 20px rgba(199, 166, 106, 0.15);
-}
-
-/* Selection */
-::selection {
-  background: #541B28;
-  color: #FAF7F2;
-}
-
-/* Haute Parfumerie Typography & Badges */
-.font-cinzel {
-  font-family: var(--font-cinzel), 'Cinzel', serif;
-}
-
+/* Tracking utilities restrained for refined legibility */
 .tracking-luxury {
-  letter-spacing: 0.22em;
+  letter-spacing: 0.14em;
 }
-
 .tracking-grand {
-  letter-spacing: 0.32em;
+  letter-spacing: 0.2em;
 }
 
+/* Architectural Label & Button System */
 .luxury-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.375rem 1rem;
-  border-radius: 9999px;
-  font-family: var(--font-cinzel), 'Cinzel', serif;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  background: rgba(84, 27, 40, 0.05);
-  border: 1px solid rgba(84, 27, 40, 0.15);
-  color: #541B28;
+  padding: 0;
+  border-radius: 0;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: none;
+  background: transparent;
+  border: none;
+  color: var(--accent-brass);
 }
 
-/* Haute Parfumerie Buttons & Micro-Interactions */
 .luxury-btn-primary {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #541B28 0%, #6E1C30 50%, #541B28 100%);
-  color: #FAF7F2;
-  font-family: var(--font-cinzel), 'Cinzel', serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  border: 1px solid rgba(199, 166, 106, 0.35);
-  box-shadow: 0 10px 25px rgba(84, 27, 40, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  background-color: var(--ink-primary);
+  color: var(--bg-canvas);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  border: 1px solid var(--ink-primary);
+  border-radius: 2px;
+  transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-.luxury-btn-primary::after {
-  content: "";
-  position: absolute;
-  top: -50%;
-  left: -60%;
-  width: 50%;
-  height: 200%;
-  background: linear-gradient(
-    90deg,
-    rgba(223, 198, 139, 0) 0%,
-    rgba(223, 198, 139, 0.25) 50%,
-    rgba(223, 198, 139, 0) 100%
-  );
-  transform: rotate(25deg);
-  transition: all 0.75s ease-out;
-  pointer-events: none;
-}
-
-.luxury-btn-primary:hover::after {
-  left: 120%;
-}
-
 .luxury-btn-primary:hover {
-  transform: translateY(-1.5px);
-  border-color: rgba(223, 198, 139, 0.65);
-  box-shadow: 0 14px 30px rgba(84, 27, 40, 0.28), 0 0 15px rgba(199, 166, 106, 0.25);
+  background-color: #C4A46A;
+  border-color: #C4A46A;
+  color: #0B0A09;
 }
-
 .luxury-btn-primary:active {
-  transform: scale(0.98) translateY(0);
+  transform: scale(0.985);
 }
 
 .luxury-btn-secondary {
   position: relative;
-  background: #FFFFFF;
-  color: #541B28;
-  font-family: var(--font-cinzel), 'Cinzel', serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  border: 1px solid rgba(84, 27, 40, 0.22);
-  box-shadow: 0 4px 15px rgba(84, 27, 40, 0.04);
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  background-color: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
-
 .luxury-btn-secondary:hover {
-  background: #FAF7F2;
-  border-color: #541B28;
-  color: #3B121C;
-  transform: translateY(-1.5px);
-  box-shadow: 0 10px 22px rgba(84, 27, 40, 0.08);
+  border-color: #C4A46A;
+  color: #C4A46A;
 }
-
 .luxury-btn-secondary:active {
-  transform: scale(0.98) translateY(0);
+  transform: scale(0.985);
 }
 
-/* Gold Hairline Dividers */
-.luxury-hairline-gold {
-  height: 1px;
+.atelier-link-underline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-primary);
+  border-bottom: 1px solid var(--border-strong);
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+.atelier-link-underline:hover {
+  color: var(--accent-brass);
+  border-color: var(--accent-brass);
+}
+
+@layer components {
+  /* Underline Luxury Form Input */
+  .atelier-input {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
+    padding: 0.75rem 0;
+    font-size: 0.9375rem;
+    color: var(--ink-primary);
+    transition: border-color 0.25s ease;
+  }
+  .atelier-input::placeholder {
+    color: var(--ink-muted);
+  }
+  .atelier-input:focus {
+    outline: none;
+    border-color: #C4A46A;
+  }
+}
+
+/* Accessible visible focus indicator */
+:focus-visible {
+  outline: 2px solid #C4A46A;
+  outline-offset: 2px;
+}
+
+/* Selection */
+::selection {
+  background: #6A1D2E;
+  color: #F4F0E8;
+}
+
+/* Refined Motion Keyframes */
+@keyframes atelierProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes subtleBreath {
+  0%, 100% { transform: translateY(0); opacity: 0.82; }
+  50% { transform: translateY(6px); opacity: 1; }
+}
+
+@keyframes marqueeSlow {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes oxbloodLightSweep {
+  0% {
+    background-position: 140% 50%;
+  }
+  100% {
+    background-position: -40% 50%;
+  }
+}
+
+@keyframes oxbloodAmbientDrift {
+  0% {
+    transform: translate3d(-48%, -50%, 0) scaleX(0.92);
+    opacity: 0.16;
+  }
+  50% {
+    transform: translate3d(0%, -50%, 0) scaleX(1.08);
+    opacity: 0.36;
+  }
+  100% {
+    transform: translate3d(48%, -50%, 0) scaleX(0.92);
+    opacity: 0.16;
+  }
+}
+
+@keyframes hairlineShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+@keyframes roueLusterSweep {
+  0% {
+    transform: translate3d(-65%, 0, 0) skewX(-18deg);
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+  }
+}
+
+.levania-wordmark-sweep {
+  background-image: linear-gradient(
+    102deg,
+    rgba(244, 240, 232, 0.08) 0%,
+    rgba(244, 240, 232, 0.08) 32%,
+    #3B121C 44%,
+    #7B2439 49.2%,
+    rgba(222, 198, 148, 0.48) 50.6%,
+    #5A1B2A 52.8%,
+    #3B121C 57%,
+    rgba(244, 240, 232, 0.08) 68%,
+    rgba(244, 240, 232, 0.08) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: oxbloodLightSweep 10.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.levania-wordmark-halo {
+  background: radial-gradient(
+    ellipse 42% 85% at 50% 50%,
+    rgba(59, 18, 28, 0.72) 0%,
+    rgba(106, 29, 46, 0.28) 42%,
+    rgba(11, 10, 9, 0) 76%
+  );
+  animation: oxbloodAmbientDrift 10.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.levania-hairline-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(199, 166, 106, 0) 0%,
-    rgba(199, 166, 106, 0.5) 50%,
-    rgba(199, 166, 106, 0) 100%
+    transparent 0%,
+    #3B121C 25%,
+    #8E2940 50%,
+    rgba(222, 198, 148, 0.72) 62%,
+    #3B121C 78%,
+    transparent 100%
+  );
+  animation: hairlineShimmer 8.5s ease-in-out infinite;
+}
+
+.roue-sheen-sweep {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(59, 18, 28, 0) 15%,
+    rgba(142, 41, 64, 0.16) 46%,
+    rgba(222, 198, 148, 0.09) 52%,
+    rgba(59, 18, 28, 0) 85%,
+    transparent 100%
+  );
+  animation: roueLusterSweep 12s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ribbon-edge-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
   );
 }
 
-/* Focus states for accessibility */
-*:focus-visible {
-  outline: none;
-  ring: 2px solid #C7A66A;
-  box-shadow: 0 0 0 2px #FAF7F2, 0 0 0 4px #C7A66A;
+.animate-subtle-breath {
+  animation: subtleBreath 3.6s ease-in-out infinite;
 }
 
-/* ========================================================
-   SCROLL-DRIVEN ANIMATIONS (MODERN WEB GUIDANCE)
-   ======================================================== */
-@supports ((animation-timeline: view()) and (animation-range: entry)) {
-  @keyframes scrollRevealFadeUp {
-    from {
-      opacity: 0;
-      transform: translateY(35px) scale(0.98);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-
-  @keyframes scrollParallaxLayer {
-    from {
-      transform: translateY(25px);
-    }
-    to {
-      transform: translateY(-25px);
-    }
-  }
-
-  .scroll-reveal {
-    view-timeline: --reveal block;
-    animation: scrollRevealFadeUp ease-out both;
-    animation-timeline: --reveal;
-    animation-range: entry 10% cover 30%;
-  }
-
-  .scroll-parallax {
-    view-timeline: --parallax block;
-    animation: scrollParallaxLayer linear both;
-    animation-timeline: --parallax;
-    animation-range: entry 0% exit 100%;
-  }
+.animate-marquee-slow {
+  animation: marqueeSlow 38s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-reveal,
-  .scroll-parallax {
+  .animate-subtle-breath,
+  .animate-marquee-slow,
+  .levania-wordmark-sweep,
+  .levania-wordmark-halo,
+  .levania-hairline-shimmer,
+  .roue-sheen-sweep {
     animation: none !important;
-    transform: none !important;
+  }
+  .levania-wordmark-sweep {
+    background-position: 50% 50%;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 
-/* 3D Transform & Depth Utilities */
-.perspective-1000 {
-  perspective: 1000px;
-}
-
-.perspective-1200 {
-  perspective: 1200px;
-}
-
-.preserve-3d {
-  transform-style: preserve-3d;
-}
-
-.backface-hidden {
-  backface-visibility: hidden;
-}
-
-/* Ambient Gold Luminescence */
-.glow-gold-subtle {
-  box-shadow: 0 0 35px rgba(199, 166, 106, 0.18);
-}
-
-.glow-gold-intense {
-  box-shadow: 0 0 50px rgba(223, 198, 139, 0.32);
-}
+/* 3D Transform Utilities */
+.perspective-1000 { perspective: 1000px; }
+.perspective-1200 { perspective: 1200px; }
+.preserve-3d { transform-style: preserve-3d; }
+.backface-hidden { backface-visibility: hidden; }
 
 /* ========================================================
-   HAUTE PARFUMERIE LUXURY DARK MODE (NOIR IMPÉRIAL & OR)
+   DASHBOARD & LEGACY SURFACE ADAPTATION
    ======================================================== */
 
-.dark {
-  color-scheme: dark;
-  scrollbar-color: #26111A #0E0709;
-}
-
-.dark body {
-  background-color: #0E0709;
-  color: #FAF7F2;
-}
-
-/* Surface backgrounds: converts light ivory/cream canvases to imperial obsidian */
 .dark .bg-white {
-  background-color: #170B10;
+  background-color: var(--bg-surface);
 }
-
 .dark .bg-\[\#FAF7F2\] {
-  background-color: #0E0709;
+  background-color: var(--bg-canvas);
 }
-
 .dark .bg-\[\#F3ECE1\] {
-  background-color: #14080D;
+  background-color: var(--bg-elevated);
 }
-
-.dark .bg-\[\#EAE1D2\] {
-  background-color: #1F0D15;
-}
-
-/* Preserving translucent floating surfaces with proper opacity in dark mode */
-.dark .bg-white\/95 {
-  background-color: rgba(23, 11, 16, 0.95);
-}
-
-.dark .bg-white\/90 {
-  background-color: rgba(23, 11, 16, 0.90);
-}
-
-.dark .bg-white\/85 {
-  background-color: rgba(23, 11, 16, 0.85);
-}
-
-.dark .bg-white\/80 {
-  background-color: rgba(23, 11, 16, 0.80);
-}
-
-.dark .bg-white\/70 {
-  background-color: rgba(23, 11, 16, 0.70);
-}
-
-.dark .bg-white\/10 {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-.dark .bg-\[\#FAF7F2\]\/95 {
-  background-color: rgba(14, 7, 9, 0.95);
-}
-
-.dark .bg-\[\#FAF7F2\]\/90 {
-  background-color: rgba(14, 7, 9, 0.90);
-}
-
-.dark .bg-\[\#FAF7F2\]\/80 {
-  background-color: rgba(14, 7, 9, 0.80);
-}
-
-.dark .bg-\[\#FAF7F2\]\/70 {
-  background-color: rgba(14, 7, 9, 0.70);
-}
-
-.dark .bg-\[\#F3ECE1\]\/70 {
-  background-color: rgba(20, 8, 13, 0.70);
-}
-
-.dark .bg-\[\#541B28\]\/10 {
-  background-color: rgba(199, 166, 106, 0.12);
-}
-
-.dark .bg-\[\#541B28\]\/15 {
-  background-color: rgba(199, 166, 106, 0.18);
-}
-
-.dark .bg-\[\#541B28\]\/5 {
-  background-color: rgba(199, 166, 106, 0.08);
-}
-
-/* Hover background states in dark mode */
-.dark .hover\:bg-white:hover {
-  background-color: #24111B;
-}
-
-.dark .hover\:bg-\[\#FAF7F2\]:hover {
-  background-color: #1F0D16;
-}
-
-/* Luxury Sections & Cards Gradient Adaptations */
-.dark .from-\[\#F3ECE1\].to-white,
-.dark .from-\[\#F3ECE1\].via-white.to-\[\#F3ECE1\] {
-  --tw-gradient-from: #1C0D15 var(--tw-gradient-from-position);
-  --tw-gradient-to: #12080D var(--tw-gradient-to-position);
-}
-
-.dark .from-\[\#FAF7F2\].via-\[\#F3ECE1\].to-\[\#FAF7F2\] {
-  --tw-gradient-from: #0E0709 var(--tw-gradient-from-position);
-  --tw-gradient-stops: var(--tw-gradient-from), #170B10 var(--tw-gradient-via-position), var(--tw-gradient-to);
-  --tw-gradient-to: #0E0709 var(--tw-gradient-to-position);
-}
-
-.dark .from-\[\#FAF7F2\].via-white.to-\[\#FAF7F2\] {
-  --tw-gradient-from: #0E0709 var(--tw-gradient-from-position);
-  --tw-gradient-stops: var(--tw-gradient-from), #170B10 var(--tw-gradient-via-position), var(--tw-gradient-to);
-  --tw-gradient-to: #0E0709 var(--tw-gradient-to-position);
-}
-
-.dark .from-\[\#FAF7F2\].to-\[\#F3ECE1\] {
-  --tw-gradient-from: #0E0709 var(--tw-gradient-from-position);
-  --tw-gradient-to: #14080D var(--tw-gradient-to-position);
-}
-
-.dark .from-\[\#FAF7F2\].via-\[\#F3ECE1\]\/60.to-\[\#FAF7F2\] {
-  --tw-gradient-from: #0E0709 var(--tw-gradient-from-position);
-  --tw-gradient-stops: var(--tw-gradient-from), rgba(20, 8, 13, 0.6) var(--tw-gradient-via-position), var(--tw-gradient-to);
-  --tw-gradient-to: #0E0709 var(--tw-gradient-to-position);
-}
-
-/* Text colors */
 .dark .text-\[\#23181A\] {
-  color: #FAF7F2;
+  color: var(--ink-primary);
 }
-
 .dark .text-\[\#5A4B4E\] {
-  color: #D8CCD0;
+  color: var(--ink-secondary);
 }
-
 .dark .text-\[\#756B6D\] {
-  color: #A8989C;
+  color: var(--ink-muted);
 }
-
-.dark .text-\[\#4A3B3E\] {
-  color: #E2D7DA;
-}
-
-/* Burgundy text adapts to illuminated champagne gold in dark mode */
 .dark .text-\[\#541B28\] {
-  color: #DFC68B;
+  color: #DEC694;
 }
-
-.dark .text-\[\#852538\] {
-  color: #EACCA0;
-}
-
-/* Hover and group-hover text states in dark mode */
-.dark .hover\:text-\[\#541B28\]:hover {
-  color: #DFC68B;
-}
-
-.dark .group:hover .group-hover\:text-\[\#541B28\] {
-  color: #DFC68B;
-}
-
-.dark .hover\:text-\[\#852538\]:hover {
-  color: #EACCA0;
-}
-
-.dark .group:hover .group-hover\:text-\[\#852538\] {
-  color: #EACCA0;
-}
-
-/* Borders in dark mode */
-.dark .border-\[\#541B28\],
-.dark .border-\[\#541B28\]\/40 {
-  border-color: rgba(199, 166, 106, 0.40);
-}
-
-.dark .border-\[\#541B28\]\/30,
-.dark .border-\[\#541B28\]\/25 {
-  border-color: rgba(199, 166, 106, 0.28);
-}
-
-.dark .border-\[\#541B28\]\/20,
+.dark .border-\[\#541B28\]\/10,
 .dark .border-\[\#541B28\]\/15,
-.dark .border-\[\#541B28\]\/10 {
-  border-color: rgba(199, 166, 106, 0.18);
+.dark .border-\[\#541B28\]\/20,
+.dark .border-\[\#541B28\]\/25,
+.dark .border-\[\#541B28\]\/30 {
+  border-color: var(--border-hairline);
 }
 
-.dark .border-neutral-100,
-.dark .border-neutral-200 {
-  border-color: rgba(199, 166, 106, 0.15);
-}
-
-.dark .hover\:border-\[\#541B28\]:hover {
-  border-color: #DFC68B;
-}
-
-.dark .group:hover .group-hover\:border-\[\#541B28\] {
-  border-color: #DFC68B;
-}
-
-/* Rings in dark mode */
-.dark .ring-\[\#541B28\]\/30 {
-  --tw-ring-color: rgba(199, 166, 106, 0.35);
-}
-
-/* Gradient Text adaptation */
-.dark .text-burgundy-gradient {
-  background: linear-gradient(135deg, #FAF7F2 0%, #DFCA9E 50%, #C7A66A 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.dark .text-gold-gradient {
-  background: linear-gradient(135deg, #FFF3D6 0%, #DFC68B 50%, #C7A66A 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Glass Panels & Cards in Dark Mode */
-.dark .glass-panel-luxury {
-  background: rgba(23, 11, 16, 0.85);
-  border: 1px solid rgba(199, 166, 106, 0.25);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(223, 198, 139, 0.08);
-}
-
-.dark .glass-panel-card {
-  background: #170B10;
-  border: 1px solid rgba(199, 166, 106, 0.2);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-}
-
-.dark .glass-panel-card:hover {
-  border-color: rgba(199, 166, 106, 0.45);
-  box-shadow: 0 16px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(199, 166, 106, 0.2);
-}
-
-/* Buttons in Dark Mode */
-.dark .luxury-btn-secondary {
-  background: #1C0D14;
-  color: #DFC68B;
-  border-color: rgba(199, 166, 106, 0.35);
-}
-
-.dark .luxury-btn-secondary:hover {
-  background: #2A131E;
-  border-color: #DFC68B;
-  color: #FAF7F2;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
-}
-
-/* Luxury Pills in Dark Mode */
-.dark .luxury-pill {
-  background: rgba(84, 27, 40, 0.45);
-  border-color: rgba(199, 166, 106, 0.35);
-  color: #DFC68B;
-}
-
-/* Form Inputs in Dark Mode */
-.dark input,
-.dark select,
-.dark textarea {
-  background-color: #14080D;
-  color: #FAF7F2;
-  border-color: rgba(199, 166, 106, 0.3);
-}
-
-.dark input::placeholder,
-.dark textarea::placeholder {
-  color: #8C7B80;
-}
-
-/* Custom Scrollbars in Dark Mode */
-.dark ::-webkit-scrollbar-track {
-  background: #0E0709;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #26111A;
-  border: 1px solid rgba(199, 166, 106, 0.25);
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #C7A66A;
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.atelier-input):not(.bg-transparent),
+.dark select:not(.atelier-input):not(.bg-transparent),
+.dark textarea:not(.atelier-input):not(.bg-transparent) {
+  background-color: var(--bg-elevated);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
 }
 
 /* ========================================================
-   ARABIC TYPOGRAPHY & RTL SUPPORT (HAUTE PARFUMERIE)
+   ARABIC TYPOGRAPHY & RTL SUPPORT
    ======================================================== */
 [dir="rtl"],
 html.rtl {
-  font-family: var(--font-amiri), "Scheherazade New", "Amiri", "Traditional Arabic", "Cairo", serif, system-ui;
+  font-family: var(--font-amiri), "Amiri", "Traditional Arabic", serif;
 }
 
 [dir="rtl"] .font-serif,
-html.rtl .font-serif {
-  font-family: var(--font-amiri), "Scheherazade New", "Amiri", serif;
+[dir="rtl"] .font-display,
+html.rtl .font-serif,
+html.rtl .font-display {
+  font-family: var(--font-amiri), "Amiri", serif;
   letter-spacing: normal !important;
-}
-
-[dir="rtl"] .font-cinzel,
-html.rtl .font-cinzel {
-  font-family: var(--font-amiri), "Scheherazade New", "Amiri", serif;
-  letter-spacing: normal !important;
-  text-transform: none !important;
 }
 
 [dir="rtl"] .tracking-luxury,
 [dir="rtl"] .tracking-grand,
 [dir="rtl"] .tracking-widest {
   letter-spacing: normal !important;
+}
+
+/* Subtle horizontal scroll progress indicator */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, #6A1D2E 0%, #C4A46A 55%, #DEC694 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: 70;
+  pointer-events: none;
+}
+[dir="rtl"] .scroll-progress-bar {
+  transform-origin: right center;
 }

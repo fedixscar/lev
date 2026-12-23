@@ -1,14 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { X, Plus, Minus, Trash2, ArrowRight, Tag } from "lucide-react";
-import { GoldStarLozenge } from "@/components/ui/LuxuryIcons";
 import { useCart } from "@/context/CartContext";
 import { formatTND, formatMillimes } from "@/lib/utils";
-import { WaveMonogram } from "@/components/brand/WaveMonogram";
 import { useLanguage } from "@/context/LanguageContext";
+import { resolveEditorialProductImage } from "@/lib/editorialMedia";
 
 export function CartDrawer() {
   const { t } = useLanguage();
@@ -21,7 +20,6 @@ export function CartDrawer() {
     subtotalTND,
     discountTND,
     deliveryFeeTND,
-    totalTND,
     totalMillimes,
     projectedLuck,
     appliedCoupon,
@@ -31,6 +29,20 @@ export function CartDrawer() {
 
   const [couponCodeInput, setCouponCodeInput] = useState("");
   const [couponMessage, setCouponMessage] = useState<{ text: string; error: boolean } | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsCartOpen(false);
+    };
+    if (isCartOpen) {
+      document.addEventListener("keydown", onKey);
+      document.body.style.overflow = "hidden";
+    }
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [isCartOpen, setIsCartOpen]);
 
   if (!isCartOpen) return null;
 
@@ -44,53 +56,61 @@ export function CartDrawer() {
     }
   };
 
+  const count = items.reduce((sum, i) => sum + i.quantity, 0);
+
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label="Panier">
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300"
+        className="absolute inset-0 bg-black/65 backdrop-blur-sm transition-opacity"
         onClick={() => setIsCartOpen(false)}
         aria-hidden="true"
       />
 
-      <div className="fixed inset-y-0 right-0 rtl:right-auto rtl:left-0 max-w-full flex pl-10 rtl:pl-0 rtl:pr-10">
-        <div className="w-screen max-w-md bg-[#FAF7F2] dark:bg-[#0E0709] border-l rtl:border-l-0 rtl:border-r border-[#541B28]/20 dark:border-[#C7A66A]/30 shadow-2xl flex flex-col text-[#23181A] dark:text-[#FAF7F2]">
+      <div className="fixed inset-y-0 right-0 rtl:right-auto rtl:left-0 max-w-full flex">
+        <div className="w-screen max-w-[440px] bg-[var(--bg-canvas)] border-l rtl:border-l-0 rtl:border-r border-[var(--border-hairline)] shadow-2xl flex flex-col text-[var(--ink-primary)] animate-in slide-in-from-right duration-300">
           {/* Header */}
-          <div className="p-6 border-b border-[#541B28]/15 dark:border-[#C7A66A]/20 flex items-center justify-between bg-white/90 dark:bg-[#180B10]/90 backdrop-blur-md">
-            <div className="flex items-center gap-2.5">
-              <WaveMonogram size="xs" variant="gold" />
-              <span className="font-serif text-2xl text-[#541B28] dark:text-[#DFC68B] font-normal">
-                {t("cart.drawer_title", "Votre Panier")}
-              </span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#541B28]/10 dark:bg-[#C7A66A]/15 text-[#541B28] dark:text-[#DFC68B] font-bold border border-[#541B28]/20 dark:border-[#C7A66A]/30">
-                {items.reduce((sum, i) => sum + i.quantity, 0)}
+          <div className="px-7 py-6 border-b border-[var(--border-hairline)] flex items-center justify-between">
+            <div className="flex items-baseline gap-3">
+              <h2 className="font-display text-2xl font-normal">
+                {t("cart.drawer_title", "Votre sélection")}
+              </h2>
+              <span className="text-xs text-[var(--ink-muted)] tabular-nums">
+                ({count})
               </span>
             </div>
             <button
+              type="button"
               onClick={() => setIsCartOpen(false)}
-              className="p-2 text-[#756B6D] dark:text-[#A8989C] hover:text-[#541B28] dark:hover:text-[#FAF7F2] rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              className="p-2 -mr-2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
               aria-label={t("common.close", "Fermer")}
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" strokeWidth={1.5} />
             </button>
           </div>
 
-          {/* Free Shipping & Wave Meter */}
-          <div className="px-6 py-3 bg-[#F3ECE1]/70 dark:bg-[#180B10]/70 border-b border-[#541B28]/10 dark:border-[#C7A66A]/20 text-xs text-[#5A4B4E] dark:text-[#DCD0D3]">
+          {/* Shipping progress hairline */}
+          <div className="px-7 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs">
             {subtotalTND >= 200 ? (
-              <div className="flex items-center gap-2 text-[#434B36] font-semibold">
-                <GoldStarLozenge size={13} className="text-[#C7A66A]" />
-                <span>{t("cart.free_shipping_achieved", "Livraison Express Offerte partout en Tunisie !")}</span>
-              </div>
+              <p className="text-[var(--accent-brass)] font-medium">
+                {t("cart.free_shipping_achieved", "Livraison express offerte partout en Tunisie.")}
+              </p>
             ) : (
-              <div>
-                <div className="flex items-center justify-between mb-1.5 text-[11px]">
-                  <span>{t("cart.free_shipping_prefix", "Plus que")} <strong className="text-[#541B28]">{formatTND(200 - subtotalTND)}</strong> {t("cart.free_shipping_suffix", "pour la livraison offerte")}</span>
-                  <span className="font-mono text-[#541B28] font-bold">{Math.min(100, Math.round((subtotalTND / 200) * 100))}%</span>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[var(--ink-secondary)]">
+                  <span>
+                    {t("cart.free_shipping_prefix", "Encore")}{" "}
+                    <strong className="text-[var(--ink-primary)] font-medium">
+                      {formatTND(200 - subtotalTND)}
+                    </strong>{" "}
+                    {t("cart.free_shipping_suffix", "pour la livraison offerte")}
+                  </span>
+                  <span className="tabular-nums text-[var(--ink-muted)]">
+                    {Math.min(100, Math.round((subtotalTND / 200) * 100))}%
+                  </span>
                 </div>
-                <div className="w-full h-1.5 bg-[#FAF7F2] rounded-full overflow-hidden border border-[#541B28]/10">
+                <div className="w-full h-[2px] bg-[var(--border-hairline)] overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-[#541B28] via-[#C7A66A] to-[#852538] transition-all duration-500 rounded-full"
+                    className="h-full bg-[#C4A46A] transition-all duration-500"
                     style={{ width: `${Math.min(100, (subtotalTND / 200) * 100)}%` }}
                   />
                 </div>
@@ -98,192 +118,184 @@ export function CartDrawer() {
             )}
           </div>
 
-          {/* Items list */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
+          {/* Items */}
+          <div className="flex-1 overflow-y-auto px-7 py-6 divide-y divide-[var(--border-hairline)]">
             {items.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center text-[#756B6D] dark:text-[#A8989C] py-12">
-                <div className="w-16 h-16 rounded-full border border-[#541B28]/20 dark:border-[#C7A66A]/30 flex items-center justify-center mb-4 text-[#541B28] dark:text-[#DFC68B] bg-white dark:bg-[#180B10] shadow-sm">
-                  <WaveMonogram size="md" variant="burgundy" />
-                </div>
-                <p className="font-serif text-xl text-[#23181A] dark:text-[#FAF7F2] mb-2">{t("cart.empty_title", "Votre panier est vide")}</p>
-                <p className="text-sm max-w-xs text-[#756B6D] dark:text-[#A8989C] mb-6">
-                  {t("cart.empty_desc", "Explorez nos créations olfactives artisanales et laissez-vous transporter.")}
+              <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-5">
+                <p className="font-display text-2xl text-[var(--ink-primary)] font-normal">
+                  {t("cart.empty_title", "Votre panier est vide.")}
+                </p>
+                <p className="text-sm text-[var(--ink-muted)] max-w-xs leading-relaxed">
+                  {t("cart.empty_desc", "Parcourez nos créations ou laissez le diagnostic olfactif vous guider.")}
                 </p>
                 <Link
                   href="/shop"
                   onClick={() => setIsCartOpen(false)}
-                  className="px-6 py-2.5 rounded-full bg-[#541B28] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#66182C] transition-all shadow-md"
+                  className="px-7 py-3 luxury-btn-primary"
                 >
-                  {t("cart.explore_btn", "Découvrir la Collection")}
+                  {t("cart.explore_btn", "Découvrir la boutique")}
                 </Link>
               </div>
             ) : (
-              items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex gap-4 p-4 rounded-2xl bg-white dark:bg-[#180B10] border border-[#541B28]/15 dark:border-[#C7A66A]/25 hover:border-[#541B28]/35 dark:hover:border-[#C7A66A]/45 transition-all shadow-sm"
-                >
-                  <div className="relative w-20 h-24 rounded-xl overflow-hidden bg-[#FAF7F2] dark:bg-[#0E0709] shrink-0 border border-[#541B28]/15 dark:border-[#C7A66A]/20">
-                    <Image
-                      src={item.image}
-                      alt={item.productName}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
+              items.map((item) => {
+                const img = resolveEditorialProductImage(item.image);
+                return (
+                  <div key={item.id} className="py-5 first:pt-0 last:pb-0 flex gap-4">
+                    <div className="relative w-20 h-24 overflow-hidden bg-[var(--bg-surface)] shrink-0 rounded-[2px]">
+                      <Image
+                        src={img}
+                        alt={item.productName}
+                        fill
+                        unoptimized={img.startsWith("data:")}
+                        className="object-cover"
+                      />
+                    </div>
 
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="font-serif text-base text-[#23181A] dark:text-[#FAF7F2] font-medium leading-tight">
-                          {item.productName}
-                        </h4>
-                        <button
-                          onClick={() => removeItem(item.id)}
-                          className="text-[#756B6D] dark:text-[#A8989C] hover:text-rose-600 p-1 transition-colors"
-                          aria-label={t("cart.delete_title", "Supprimer")}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs px-2 py-0.5 rounded bg-[#541B28]/10 dark:bg-[#C7A66A]/15 text-[#541B28] dark:text-[#DFC68B] font-bold">
+                    <div className="flex-1 min-w-0 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-display text-lg text-[var(--ink-primary)] leading-tight truncate">
+                            {item.productName}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.id)}
+                            className="p-1 text-[var(--ink-muted)] hover:text-rose-500 transition-colors cursor-pointer"
+                            aria-label={t("cart.delete_title", "Supprimer")}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                        <p className="text-xs text-[var(--ink-muted)] mt-1">
                           {item.formatSize}
-                        </span>
-                        {item.giftBoxDetails && (
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-[#FAF7F2] dark:bg-[#0E0709] text-[#852538] dark:text-[#EACCA0] border border-[#852538]/30 dark:border-[#C7A66A]/30 font-medium">
-                            {t("cart.order_gift_box", "Coffret Cadeau")}
+                          {item.giftBoxDetails ? ` — ${t("cart.order_gift_box", "Coffret cadeau")}` : ""}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between mt-3">
+                        <div className="flex items-center border border-[var(--border-hairline)]">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            className="w-7 h-7 flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                            aria-label="Diminuer la quantité"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <span className="text-xs font-medium px-2.5 tabular-nums">
+                            {item.quantity}
                           </span>
-                        )}
-                      </div>
-                    </div>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            className="w-7 h-7 flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                            aria-label="Augmenter la quantité"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
 
-                    <div className="flex items-center justify-between mt-3">
-                      <div className="flex items-center gap-2 border border-[#541B28]/25 dark:border-[#C7A66A]/30 rounded-lg p-1 bg-[#FAF7F2] dark:bg-[#0E0709]">
-                        <button
-                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                          className="w-6 h-6 flex items-center justify-center text-[#756B6D] dark:text-[#A8989C] hover:text-[#541B28] dark:hover:text-[#DFC68B]"
-                          aria-label="Diminuer"
-                        >
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="text-xs font-bold px-1 text-[#23181A] dark:text-[#FAF7F2]">
-                          {item.quantity}
+                        <span className="text-sm font-medium tabular-nums">
+                          {formatTND(item.unitPriceTND * item.quantity)}
                         </span>
-                        <button
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                          className="w-6 h-6 flex items-center justify-center text-[#756B6D] dark:text-[#A8989C] hover:text-[#541B28] dark:hover:text-[#DFC68B]"
-                          aria-label="Augmenter"
-                        >
-                          <Plus className="w-3 h-3" />
-                        </button>
                       </div>
-
-                      <span className="font-serif text-sm text-[#541B28] dark:text-[#DFC68B] font-bold">
-                        {formatTND(item.unitPriceTND * item.quantity)}
-                      </span>
                     </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
 
-          {/* Footer with Calculations and projected Luck */}
+          {/* Footer Summary */}
           {items.length > 0 && (
-            <div className="p-6 border-t border-[#541B28]/20 dark:border-[#C7A66A]/25 bg-white dark:bg-[#180B10] shadow-lg space-y-4">
-              {/* Coupon Form */}
-              <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                <div className="relative flex-1">
-                  <Tag className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#756B6D] dark:text-[#A8989C]" />
-                  <input
-                    type="text"
-                    placeholder={t("cart.coupon_placeholder", "Code Promo (ex: LEVANIA10)")}
-                    value={couponCodeInput}
-                    onChange={(e) => setCouponCodeInput(e.target.value)}
-                    className="w-full bg-[#FAF7F2] dark:bg-[#0E0709] border border-[#541B28]/25 dark:border-[#C7A66A]/30 rounded-xl pl-8 pr-3 py-2 text-xs text-[#23181A] dark:text-[#FAF7F2] uppercase tracking-wider placeholder:text-[#756B6D] dark:placeholder:text-[#8C7B80] focus:outline-none focus:border-[#541B28] dark:focus:border-[#DFC68B]"
-                  />
-                </div>
+            <div className="px-7 py-6 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-5">
+              <form onSubmit={handleApplyCoupon} className="flex items-center gap-3 border-b border-[var(--border-strong)] focus-within:border-[#C4A46A] transition-colors">
+                <Tag className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" strokeWidth={1.5} />
+                <input
+                  type="text"
+                  placeholder={t("cart.coupon_placeholder", "Code privilège")}
+                  value={couponCodeInput}
+                  onChange={(e) => setCouponCodeInput(e.target.value)}
+                  className="flex-1 bg-transparent py-2.5 text-xs uppercase tracking-[0.08em] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+                />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#541B28] hover:bg-[#66182C] text-white text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                  className="text-xs font-medium text-[var(--accent-brass)] hover:text-[var(--ink-primary)] py-2 cursor-pointer transition-colors"
                 >
                   {t("cart.coupon_apply", "Appliquer")}
                 </button>
               </form>
 
               {couponMessage && (
-                <p className={`text-xs ${couponMessage.error ? "text-rose-600" : "text-emerald-700 dark:text-emerald-400"}`}>
+                <p className={`text-xs ${couponMessage.error ? "text-rose-500" : "text-emerald-500"}`}>
                   {couponMessage.text}
                 </p>
               )}
 
               {appliedCoupon && (
-                <div className="flex items-center justify-between p-2 rounded-xl bg-[#541B28]/10 dark:bg-[#C7A66A]/15 border border-[#541B28]/20 dark:border-[#C7A66A]/30 text-xs">
-                  <span className="text-[#541B28] dark:text-[#DFC68B] font-bold">
-                    {t("cart.coupon_active", "Code activé :")} {appliedCoupon.code} (-{appliedCoupon.discountValue}{appliedCoupon.discountType === "percent" ? "%" : " TND"})
+                <div className="flex items-center justify-between text-xs text-[var(--accent-brass)]">
+                  <span>
+                    Code {appliedCoupon.code} (-{appliedCoupon.discountValue}
+                    {appliedCoupon.discountType === "percent" ? "%" : " TND"})
                   </span>
                   <button
+                    type="button"
                     onClick={removeCoupon}
-                    className="text-xs text-[#756B6D] dark:text-[#A8989C] hover:text-rose-600 underline cursor-pointer"
+                    className="underline text-[var(--ink-muted)] hover:text-rose-500 cursor-pointer"
                   >
                     {t("cart.coupon_remove", "Retirer")}
                   </button>
                 </div>
               )}
 
-              {/* Price Breakdown */}
-              <div className="space-y-1.5 text-xs text-[#756B6D] dark:text-[#A8989C] pt-2 border-t border-neutral-100 dark:border-[#C7A66A]/15">
+              <div className="space-y-2 text-xs text-[var(--ink-secondary)]">
                 <div className="flex justify-between">
                   <span>{t("cart.subtotal", "Sous-total")}</span>
-                  <span className="text-[#23181A] dark:text-[#FAF7F2] font-medium">{formatTND(subtotalTND)}</span>
+                  <span className="tabular-nums text-[var(--ink-primary)]">{formatTND(subtotalTND)}</span>
                 </div>
                 {discountTND > 0 && (
-                  <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium">
+                  <div className="flex justify-between text-emerald-500">
                     <span>{t("cart.coupon_discount", "Remise")}</span>
-                    <span>-{formatTND(discountTND)}</span>
+                    <span className="tabular-nums">-{formatTND(discountTND)}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span>{t("cart.shipping", "Livraison (Tunisie)")}</span>
-                  <span className="text-[#23181A] dark:text-[#FAF7F2] font-medium">
+                  <span>{t("cart.shipping", "Livraison")}</span>
+                  <span className="tabular-nums text-[var(--ink-primary)]">
                     {deliveryFeeTND === 0 ? t("cart.free", "Offerte") : formatTND(deliveryFeeTND)}
                   </span>
                 </div>
-
-                <div className="flex justify-between text-base font-serif text-[#23181A] dark:text-[#FAF7F2] pt-2 border-t border-[#541B28]/20 dark:border-[#C7A66A]/25">
-                  <span className="font-normal">{t("cart.total", "Total Estimé")}</span>
-                  <span className="text-[#541B28] dark:text-[#DFC68B] font-bold text-lg">{formatMillimes(totalMillimes)}</span>
+                <div className="flex justify-between items-baseline pt-3 border-t border-[var(--border-hairline)]">
+                  <span className="font-display text-lg text-[var(--ink-primary)]">
+                    {t("cart.total", "Total")}
+                  </span>
+                  <span className="font-display text-2xl text-[var(--ink-primary)] tabular-nums">
+                    {formatMillimes(totalMillimes)}
+                  </span>
                 </div>
               </div>
 
-              {/* Projected Luck Badge */}
               {projectedLuck > 0 && (
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#FAF7F2] dark:bg-[#0E0709] border border-[#541B28]/20 dark:border-[#C7A66A]/25 text-xs text-[#23181A] dark:text-[#FAF7F2]">
-                  <GoldStarLozenge size={13} className="text-[#C7A66A] shrink-0" />
-                  <span>
-                    {t("product.luck_points_prefix", "Cette commande vous offre")}{" "}
-                    <strong className="text-[#541B28] dark:text-[#DFC68B]">+{projectedLuck} points</strong> {t("cart.luck_reward_suffix", "pour la Roue Cadeau !")}
-                  </span>
-                </div>
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  Cette commande crédite <span className="text-[var(--accent-brass)] font-medium">+{projectedLuck} Luck</span> pour La Roue du Destin.
+                </p>
               )}
 
-              {/* Actions */}
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-3 pt-1">
                 <Link
                   href="/cart"
                   onClick={() => setIsCartOpen(false)}
-                  className="flex-1 py-3 text-center rounded-xl border border-[#541B28]/30 dark:border-[#C7A66A]/30 text-xs font-semibold text-[#541B28] dark:text-[#DFC68B] hover:bg-[#FAF7F2] dark:hover:bg-[#1E0D15] transition-colors"
+                  className="flex-1 py-3.5 text-center luxury-btn-secondary"
                 >
-                  {t("nav.cart", "Voir Panier")}
+                  {t("nav.cart", "Voir panier")}
                 </Link>
                 <Link
                   href="/checkout"
                   onClick={() => setIsCartOpen(false)}
-                  className="flex-[2] py-3 text-center rounded-xl bg-[#541B28] text-white text-xs font-bold tracking-wider uppercase hover:bg-[#66182C] transition-colors shadow-lg shadow-[#541B28]/20 flex items-center justify-center gap-2"
+                  className="flex-[1.6] py-3.5 text-center luxury-btn-primary"
                 >
                   <span>{t("cart.checkout_btn", "Commander")}</span>
-                  <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+                  <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" strokeWidth={1.5} />
                 </Link>
               </div>
             </div>
